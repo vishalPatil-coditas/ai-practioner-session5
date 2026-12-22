@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Response: layout mock-up</title>
+<style>
+:root{
+  color-scheme:light;
+  --background:#f7f8fa;--card:#fff;--foreground:#14181f;--muted:#eef0f3;--muted-foreground:#525b6b;
+  --border:#d5d9e0;--input:#7d8798;--primary:#1d4ed8;--primary-foreground:#fff;--ring:#2563eb;
+  --sev1:#b91c1c;--sev1-fg:#fff;--sev2:#b45309;--sev2-fg:#fff;--sev3:#475569;--sev3-fg:#fff;
+  --practice:#6d28d9;--practice-fg:#fff;--success:#15703a;
+  --warning:#fef3c7;--warning-fg:#78350f;--destructive:#fee2e2;--destructive-fg:#7f1d1d;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --background:#0f1218;--card:#171b23;--foreground:#e8eaf0;--muted:#222833;--muted-foreground:#a7b0c0;
+  --border:#303745;--input:#6b7589;--primary:#7aa7ff;--primary-foreground:#0b1220;--ring:#9cc0ff;
+  --sev1:#f87171;--sev1-fg:#1a0505;--sev2:#fbbf24;--sev2-fg:#1a1202;--sev3:#94a3b8;--sev3-fg:#0b0f17;
+  --practice:#c4a5ff;--practice-fg:#150a2e;--success:#4ade80;
+  --warning:#3a2c08;--warning-fg:#fde68a;--destructive:#3f1515;--destructive-fg:#fecaca;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--background);color:var(--foreground);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:24px;margin:0;line-height:1.25}
+h2{font-size:18px;margin:0}
+h3{font-size:15px;margin:0}
+p{margin:0}
+a{color:var(--primary)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:36px;padding:6px 14px;border-radius:8px;border:1px solid var(--input);background:var(--card);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--foreground)}
+button.primary,.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+button.danger{background:var(--destructive);border-color:var(--destructive-fg);color:var(--destructive-fg)}
+input,select,textarea{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--input);background:var(--card);width:100%}
+select:disabled{appearance:none;border-color:transparent;background:none;padding-left:0;color:inherit;opacity:1}
+input[type="checkbox"]{width:18px;min-height:18px;height:18px}
+textarea{min-height:76px;resize:vertical}
+label{font-weight:600;display:block}
+.check{display:flex;gap:8px;align-items:center;font-weight:400}
+
+.mock{background:var(--muted);border-bottom:2px dashed var(--input);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+.mock select{width:auto}
+.mock .check{font-size:13px}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:8px;top:8px;background:var(--card);padding:8px;z-index:10}
+.top{background:var(--card);border-bottom:1px solid var(--border)}
+.top>div{max-width:1200px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.brand{font-weight:700;margin-right:8px}
+.top nav{display:flex;gap:4px;flex:1}
+.top nav a{padding:8px 10px;border-radius:8px;color:var(--foreground);text-decoration:none}
+.top nav a[aria-current="page"]{background:var(--muted);font-weight:600}
+#menu{display:none}
+main{max-width:1200px;margin:auto;padding:24px 16px 64px}
+main:focus{outline:none}
+main>p{margin-bottom:16px}
+.screen{display:flex;flex-direction:column;gap:16px}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.head .grow{flex:1;min-width:0}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.narrow{width:100%;max-width:440px;margin:24px auto}
+.meta{color:var(--muted-foreground);font-size:13px}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;border:1px solid var(--input);white-space:nowrap}
+.sev1,.sev2,.sev3,.practice{border-color:transparent}
+.sev1{background:var(--sev1);color:var(--sev1-fg)}
+.sev2{background:var(--sev2);color:var(--sev2-fg)}
+.sev3{background:var(--sev3);color:var(--sev3-fg)}
+.practice{background:var(--practice);color:var(--practice-fg)}
+.resolved{color:var(--success);border-color:var(--success)}
+.warn{background:var(--warning);color:var(--warning-fg);border-radius:8px;padding:8px 12px}
+.warn a{color:inherit;font-weight:600}
+.err{background:var(--destructive);color:var(--destructive-fg);border-radius:8px;padding:8px 12px}
+.hint{font-size:13px;color:var(--muted-foreground)}
+ul.items{list-style:none;margin:0;padding:0}
+ul.items>li{padding:10px 0;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;overflow-wrap:anywhere}
+ul.items>li:first-child{border-top:0;padding-top:0}
+ul.items .grow{flex:1 1 200px}
+ul.items select{width:auto}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.jump{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;background:var(--background);padding:8px 0;z-index:2}
+.jump button{white-space:nowrap;min-height:40px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--border);vertical-align:middle}
+th{font-size:13px;color:var(--muted-foreground);border-top:0}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.filters>div{flex:1 1 180px}
+dialog{border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+#stale{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;text-align:center;z-index:5}
+#toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:var(--foreground);color:var(--background);padding:8px 16px;border-radius:8px}
+#toast:empty{display:none}
+.conflict{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+ul.items:empty::before{content:attr(data-empty-text);color:var(--muted-foreground)}
+.viewer ul.items:empty::before,.is-resolved ul.items:empty::before{content:"None recorded."}
+.viewer .edit,body:not(.admin) .admin-only{display:none!important}
+
+@media (max-width:959px){[id^="s-"]{scroll-margin-top:80px}}
+@media (min-width:960px){.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.jump{display:none}}
+@media (max-width:639px){
+  body{font-size:16px}
+  [data-screen="incident"] .head h1{flex-basis:100%;order:-1}
+  button,.btn,input,select{min-height:40px}
+  #menu{display:inline-flex;margin-left:auto}
+  .top nav{display:none;order:5;flex-basis:100%;flex-direction:column}
+  .top nav.open{display:flex}
+  table,tbody,tr,td{display:block}
+  thead{position:absolute;left:-999px}
+  tr{border-top:1px solid var(--border);padding:8px 0}
+  td{border:0;padding:3px 0}
+  td[data-label]::before{content:attr(data-label)": ";color:var(--muted-foreground);font-size:13px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content" data-skip>Skip to content</a>
+
+<aside class="mock" aria-label="Mock-up controls">
+  <strong>Mock-up with fake sample data</strong>
+  <label class="check">View as <select id="role"><option value="member">Member</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select></label>
+  <label class="check">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="check"><input type="checkbox" id="m-overdue" checked> Update overdue</label>
+  <label class="check"><input type="checkbox" id="m-conflict"> Next save conflicts</label>
+  <label class="check"><input type="checkbox" id="m-stale"> Polling fails</label>
+  <a href="#sign-in">Sign-in screens</a>
+</aside>
+
+<header class="top" id="topbar">
+  <div>
+    <span class="brand">Incident Response</span>
+    <button type="button" id="menu" aria-expanded="false" aria-controls="mainnav">Menu</button>
+    <nav id="mainnav" aria-label="Main">
+      <a href="#incidents">Incidents</a>
+      <a href="#status">Status</a>
+      <a href="#follow-ups">Follow-ups</a>
+      <a href="#users" class="admin-only">Users</a>
+      <a href="#account">Account</a>
+    </nav>
+    <a class="btn primary edit" href="#declare">Declare incident</a>
+  </div>
+</header>
+
+<main id="content" tabindex="-1">
+  <p class="warn" id="overdue" hidden>Status update overdue on “Checkout requests failing”. <a href="#incident" data-goto="s-updates">Post an update</a></p>
+  <p class="err" id="stale" role="status" hidden>Not updating. Last updated 14:32.</p>
+
+  <!-- S01 -->
+  <section class="screen" data-screen="sign-in" hidden>
+    <form class="panel narrow" id="f-signin">
+      <h1>Sign in</h1>
+      <p class="err" id="signin-err" role="alert" hidden>Email or password is incorrect.</p>
+      <div><label for="si-email">Email</label><input id="si-email" type="email" required value="alex@example.com" autocomplete="username"></div>
+      <div><label for="si-pass">Password</label><input id="si-pass" type="password" required autocomplete="current-password"></div>
+      <button class="primary">Sign in</button>
+      <a href="#forgot">Forgot password?</a>
+      <p class="hint">Mock: the password “wrong” shows the error.</p>
+    </form>
+  </section>
+
+  <!-- S02 -->
+  <section class="screen" data-screen="forgot" hidden>
+    <form class="panel narrow" data-done="If that account exists, a reset link has been emailed.">
+      <h1>Reset password</h1>
+      <div><label for="fp-email">Email</label><input id="fp-email" type="email" required></div>
+      <button class="primary">Email me a link</button>
+      <a href="#set-password">Open a sample link</a>
+      <a href="#sign-in">Back to sign in</a>
+    </form>
+  </section>
+  <section class="screen" data-screen="set-password" hidden>
+    <form class="panel narrow" data-done="Password set." data-next="sign-in">
+      <h1>Set your password</h1>
+      <p class="hint">Used for both invite and reset links. Links work once and expire.</p>
+      <div><label for="sp-pass">New password</label><input id="sp-pass" type="password" required minlength="12" autocomplete="new-password"></div>
+      <p class="hint">At least 12 characters.</p>
+      <button class="primary">Set password</button>
+      <a href="#link-expired">Mock: see an expired link</a>
+    </form>
+  </section>
+
+  <section class="screen" data-screen="link-expired" hidden>
+    <div class="panel narrow">
+      <h1>This link no longer works</h1>
+      <p>It has expired or was already used.</p>
+      <a class="btn primary" href="#forgot">Request a new reset link</a>
+      <p>Were you invited? Ask your admin to resend the invite.</p>
+      <a href="#sign-in">Back to sign in</a>
+    </div>
+  </section>
+
+  <!-- S03 -->
+  <section class="screen" data-screen="incidents" hidden>
+    <div class="head"><h1 class="grow">Incidents</h1><span class="meta" data-fresh>Live · updated just now</span></div>
+    <div class="panel">
+      <div class="filters">
+        <div><label for="q">Search title</label><input id="q" type="search"></div>
+        <div><label for="f-state">Status</label><select id="f-state"><option value="">All</option><option value="open">Open</option><option value="resolved">Resolved</option></select></div>
+        <div><label for="f-sev">Severity</label><select id="f-sev"><option value="">All</option><option>SEV1</option><option>SEV2</option><option>SEV3</option></select></div>
+        <div><label for="f-practice">Type</label><select id="f-practice"><option value="">All</option><option value="real">Real</option><option value="practice">Practice</option></select></div>
+      </div>
+      <table>
+        <thead><tr><th>Severity</th><th>Title</th><th>Status</th><th>Lead</th><th>Declared</th></tr></thead>
+        <tbody id="rows">
+          <tr data-state="open" data-sev="SEV1"><td data-label="Severity"><span class="badge sev1" data-sev-badge>SEV1</span></td><td><a href="#incident" data-title>Checkout requests failing</a> <span class="badge practice" data-practice hidden>Practice</span></td><td data-label="Status"><span class="badge" data-status-badge>Open</span></td><td data-label="Lead" data-lead>Alex Example</td><td data-label="Declared">Today 13:48</td></tr>
+          <tr data-state="open" data-sev="SEV3" data-kind="practice"><td data-label="Severity"><span class="badge sev3">SEV3</span></td><td><a href="#incident">Drill: slow search results</a> <span class="badge practice">Practice</span></td><td data-label="Status"><span class="badge">Open</span></td><td data-label="Lead">Sam Sample</td><td data-label="Declared">Today 11:05</td></tr>
+          <tr data-state="resolved" data-sev="SEV2"><td data-label="Severity"><span class="badge sev2">SEV2</span></td><td><a href="#incident-resolved">Delayed order emails</a></td><td data-label="Status"><span class="badge resolved">Resolved</span></td><td data-label="Lead">Jo Placeholder</td><td data-label="Declared">18 Dec 09:12</td></tr>
+        </tbody>
+      </table>
+      <p id="no-rows" hidden>No incidents match. Clear the search or filters.</p>
+    </div>
+  </section>
+
+  <!-- S04 -->
+  <section class="screen" data-screen="declare" hidden>
+    <form class="panel narrow" id="f-declare">
+      <h1>Declare incident</h1>
+      <div><label for="d-title">Title</label><input id="d-title" required maxlength="150"></div>
+      <div><label for="d-sev">Severity</label>
+        <select id="d-sev" required><option value="">Choose…</option><option value="SEV1">SEV1: full outage</option><option value="SEV2">SEV2: serious degradation</option><option value="SEV3">SEV3: minor</option></select></div>
+      <div><label for="d-lead">Lead (optional)</label><select id="d-lead"><option>Alex Example</option><option>Sam Sample</option><option>Jo Placeholder</option></select></div>
+      <label class="check"><input type="checkbox" id="d-practice"> Practice incident (no emails are sent)</label>
+      <button class="primary">Declare incident</button>
+      <a href="#incidents">Cancel</a>
+    </form>
+  </section>
+
+  <!-- S05 -->
+  <section class="screen" data-screen="incident" hidden>
+    <div class="head">
+      <span class="badge sev1" data-sev-badge>SEV1</span>
+      <h1 class="grow" data-title>Checkout requests failing</h1>
+      <span class="badge practice" data-practice hidden>Practice</span>
+      <span class="badge" data-status-badge>Open</span>
+      <button type="button" class="edit" data-open-only data-confirm="resolve">Resolve</button>
+      <button type="button" class="edit" data-resolved-only data-confirm="reopen" hidden>Reopen</button>
+    </div>
+    <p class="meta"><span id="declared">Declared today 13:48 · open 52 min</span> · <span data-fresh>Live · updated just now</span></p>
+    <p data-resolved-only hidden><a href="#postmortem">View a sample postmortem draft</a></p>
+
+    <nav class="jump" aria-label="Jump to section">
+      <button type="button" data-jump="s-summary">Summary</button><button type="button" data-jump="s-actions">Actions</button><button type="button" data-jump="s-attempts">Fixes tried</button><button type="button" data-jump="s-updates">Updates</button><button type="button" data-jump="s-timeline">Timeline</button>
+    </nav>
+
+    <div class="panel" id="s-summary" tabindex="-1">
+      <div class="roles">
+        <div><label for="lead">Incident lead</label><select id="lead" data-role="Lead"><option>Alex Example</option><option>Sam Sample</option><option>Jo Placeholder</option></select></div>
+        <div><label for="comms">Communications owner</label><select id="comms" data-role="Communications owner"><option value="">Unfilled</option><option>Alex Example</option><option>Sam Sample</option><option>Jo Placeholder</option></select></div>
+        <div><label for="sev">Severity</label><select id="sev" disabled><option>SEV1</option><option>SEV2</option><option>SEV3</option></select><button type="button" class="edit" data-open-only data-confirm="severity">Change severity</button></div>
+      </div>
+      <p class="warn" id="unfilled">No communications owner yet.</p>
+    </div>
+
+    <div class="cols">
+      <div class="col">
+        <div class="panel" data-field="Impact">
+          <div class="head"><h2 class="grow">Impact</h2><button type="button" class="edit" data-open-only data-edit aria-label="Edit impact">Edit</button></div>
+          <p data-value>About a third of checkout attempts fail with an error. Browsing works.</p>
+        </div>
+        <div class="panel" data-field="Current understanding">
+          <div class="head"><h2 class="grow">Current understanding</h2><button type="button" class="edit" data-open-only data-edit aria-label="Edit current understanding">Edit</button></div>
+          <p data-value>Payment service is running out of database connections since the 13:40 deploy.</p>
+        </div>
+        <div class="panel" id="s-actions" tabindex="-1">
+          <h2>Actions</h2>
+          <ul class="items" id="actions" data-empty-text="No actions yet. Add one and give it an owner.">
+            <li><span class="grow">Roll back the 13:40 deploy <span class="meta">· Sam Sample</span></span><select aria-label="Status of: Roll back the 13:40 deploy"><option>To do</option><option selected>In progress</option><option>Done</option></select></li>
+            <li><span class="grow">Check connection pool limits <span class="meta">· Jo Placeholder</span></span><select aria-label="Status of: Check connection pool limits"><option>To do</option><option>In progress</option><option>Done</option></select></li>
+          </ul>
+          <details><summary>1 done</summary><p>Tell support what to say to customers <span class="meta">· Alex Example</span></p></details>
+          <form class="filters edit" data-open-only data-add="actions">
+            <div><label for="a-text">New action</label><input id="a-text" required></div>
+            <div><label for="a-owner">Owner</label><select id="a-owner" required><option value="">Choose…</option><option>Alex Example</option><option>Sam Sample</option><option>Jo Placeholder</option></select></div>
+            <button>Add action</button>
+          </form>
+        </div>
+        <div class="panel" id="s-attempts" tabindex="-1">
+          <h2>Attempted fixes</h2>
+          <ul class="items" id="attempts" data-empty-text="Nothing tried yet. Record the first attempt.">
+            <li><span class="grow">Restarted the payment service <span class="meta">· Jo Placeholder · 14:05</span></span><select aria-label="Outcome of restarting the payment service"><option>Did not work</option><option>Worked</option><option>Unknown</option></select></li>
+          </ul>
+          <form class="filters edit" data-open-only data-add="attempts">
+            <div><label for="t-text">What was tried</label><input id="t-text" required></div>
+            <div><label for="t-out">Outcome</label><select id="t-out"><option>Unknown</option><option>Worked</option><option>Did not work</option></select></div>
+            <button>Add fix</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="panel" id="s-updates" tabindex="-1">
+          <h2>Status updates</h2>
+          <form class="edit" data-open-only data-add="updates">
+            <label for="u-text">New update</label>
+            <textarea id="u-text" required></textarea>
+            <p class="hint">Do not paste passwords, keys or customer data.</p>
+            <button class="primary" id="post">Post and email subscribers</button>
+          </form>
+          <ul class="items" id="updates" data-empty-text="No status update yet. Post the first one above.">
+            <li><span class="grow">We are seeing failed checkouts and are rolling back a recent change.</span><span class="meta">Alex Example · 13:58 · 42 min ago</span></li>
+          </ul>
+        </div>
+        <div class="panel" id="s-timeline" tabindex="-1">
+          <h2>Timeline</h2>
+          <form class="edit" data-open-only data-add="timeline">
+            <label for="n-text">Note or link</label>
+            <textarea id="n-text" required></textarea>
+            <p class="hint">Do not paste passwords, keys or customer data.</p>
+            <button>Add to timeline</button>
+          </form>
+          <ul class="items" id="timeline" data-empty-text="Nothing on the timeline yet.">
+            <li><span class="grow">Note: error graph <a href="https://example.com/graph">example.com/graph</a></span><span class="meta">Sam Sample · 14:10</span></li>
+            <li><span class="grow">Attempted fix added: Restarted the payment service</span><span class="meta">Jo Placeholder · 14:05</span></li>
+            <li><span class="grow">Incident declared as SEV1</span><span class="meta">Alex Example · 13:48</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S05, resolved -->
+  <section class="screen" data-screen="incident-resolved" hidden>
+    <div class="head">
+      <span class="badge sev2">SEV2</span>
+      <h1 class="grow">Delayed order emails</h1>
+      <span class="badge resolved" id="sample-status">Resolved</span>
+      <button type="button" class="edit" data-confirm="reopen-sample">Reopen</button>
+    </div>
+    <p class="meta">Declared 18 Dec 09:12 · resolved 10:49</p>
+    <p><a href="#postmortem">View the postmortem</a></p>
+    <div class="panel"><h2>Impact</h2><p>Order confirmation emails arrived up to an hour late.</p></div>
+    <div class="panel"><h2>Current understanding</h2><p>A queue worker stopped after a configuration change.</p></div>
+  </section>
+
+  <!-- S06 -->
+  <section class="screen" data-screen="postmortem" hidden>
+    <p><a href="#incident-resolved">← Back to the incident</a></p>
+    <div class="head"><h1 class="grow">Postmortem: Delayed order emails</h1><span class="badge sev2">SEV2</span><button type="button" id="export">Export Markdown</button></div>
+    <div class="panel"><h2>Facts from the incident</h2>
+      <p class="meta">Read from the incident record. To correct them, reopen the incident.</p>
+      <p><strong>Duration:</strong> 1 h 37 min · <strong>Lead:</strong> Jo Placeholder · <strong>Communications:</strong> Sam Sample</p>
+      <p><strong>Impact:</strong> Order confirmation emails arrived up to an hour late.</p>
+      <p><strong>Understanding:</strong> A queue worker stopped after a configuration change.</p>
+      <details><summary>Attempted fixes, actions, status updates and timeline</summary><p>Listed here in the app.</p></details>
+    </div>
+    <div class="panel" data-field="Summary"><div class="head"><h2 class="grow">Summary</h2><button type="button" class="edit" data-edit aria-label="Edit summary">Edit</button></div><p data-value>Order emails were delayed while the queue worker was stopped.</p></div>
+    <div class="panel" data-field="Root cause"><div class="head"><h2 class="grow">Root cause</h2><button type="button" class="edit" data-edit aria-label="Edit root cause">Edit</button></div><p data-value data-empty>Not written yet.</p></div>
+    <div class="panel" data-field="What went well"><div class="head"><h2 class="grow">What went well</h2><button type="button" class="edit" data-edit aria-label="Edit what went well">Edit</button></div><p data-value data-empty>Not written yet.</p></div>
+    <div class="panel" data-field="What to improve"><div class="head"><h2 class="grow">What to improve</h2><button type="button" class="edit" data-edit aria-label="Edit what to improve">Edit</button></div><p data-value data-empty>Not written yet.</p></div>
+    <div class="panel"><h2>Follow-ups</h2>
+      <ul class="items" id="followups">
+        <li><span class="grow">Alert when the queue worker stops <span class="meta">· Sam Sample · due 21 Dec</span></span><span class="badge sev1">Overdue</span><button type="button" class="edit" data-done-btn>Mark done</button></li>
+      </ul>
+      <form class="filters edit" data-add="followups">
+        <div><label for="fu-text">Follow-up</label><input id="fu-text" required></div>
+        <div><label for="fu-owner">Owner</label><select id="fu-owner" required><option value="">Choose…</option><option>Alex Example</option><option>Sam Sample</option><option>Jo Placeholder</option></select></div>
+        <div><label for="fu-due">Due date</label><input id="fu-due" type="date" required></div>
+        <button>Add follow-up</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- S07 -->
+  <section class="screen" data-screen="follow-ups" hidden>
+    <h1>Follow-ups</h1>
+    <div class="panel">
+      <p><strong>75%</strong> closed by their due date <span class="meta">(3 of 4 past due, practice excluded)</span></p>
+      <table>
+        <thead><tr><th>Follow-up</th><th>Incident</th><th>Owner</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#postmortem">Alert when the queue worker stops</a></td><td data-label="Incident">Delayed order emails</td><td data-label="Owner">Sam Sample</td><td data-label="Due">21 Dec 2026</td><td data-label="Status"><span class="badge sev1">Overdue</span></td><td><button type="button" class="edit" data-done-btn aria-label="Mark done: Alert when the queue worker stops">Mark done</button></td></tr>
+          <tr><td><a href="#postmortem">Document the restart steps</a></td><td data-label="Incident">Delayed order emails</td><td data-label="Owner">Jo Placeholder</td><td data-label="Due">8 Jan 2027</td><td data-label="Status"><span class="badge">Open</span></td><td><button type="button" class="edit" data-done-btn aria-label="Mark done: Document the restart steps">Mark done</button></td></tr>
+          <tr><td><a href="#postmortem">Add a configuration check</a></td><td data-label="Incident">Delayed order emails</td><td data-label="Owner">Alex Example</td><td data-label="Due">20 Dec 2026</td><td data-label="Status"><span class="badge resolved">Done 19 Dec</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- S08 -->
+  <section class="screen" data-screen="status" hidden>
+    <div class="head"><h1 class="grow">Status</h1><span class="meta" data-fresh>Live · updated just now</span></div>
+    <h2>Open</h2>
+    <article class="panel" id="live-card">
+      <div class="head"><span class="badge sev1" data-sev-badge>SEV1</span><h3 class="grow"><a href="#incident" data-title>Checkout requests failing</a></h3><span class="badge practice" data-practice hidden>Practice</span><span class="badge" data-status-badge>Open</span></div>
+      <p id="latest">We are seeing failed checkouts and are rolling back a recent change.</p>
+      <p class="meta" id="latest-time">Latest update · 13:58</p>
+    </article>
+    <article class="panel">
+      <div class="head"><span class="badge sev3">SEV3</span><h3 class="grow">Drill: slow search results</h3><span class="badge practice">Practice</span><span class="badge">Open</span></div>
+      <p class="meta">No status update yet.</p>
+    </article>
+    <h2 id="resolved-heading">Resolved in the last 7 days</h2>
+    <article class="panel">
+      <div class="head"><span class="badge sev2">SEV2</span><h3 class="grow"><a href="#incident-resolved">Delayed order emails</a></h3><span class="badge resolved">Resolved</span></div>
+      <p>Emails are being delivered normally again.</p>
+      <p class="meta">18 Dec 10:49</p>
+    </article>
+  </section>
+
+  <!-- S09 -->
+  <section class="screen" data-screen="users" hidden>
+    <h1>Users</h1>
+    <p class="err" data-not-admin>Only an admin can manage users.</p>
+    <form class="panel admin-only" id="f-invite">
+      <h2>Invite</h2>
+      <div class="filters">
+        <div><label for="i-email">Email</label><input id="i-email" type="email" required></div>
+        <div><label for="i-role">Role</label><select id="i-role"><option>Member</option><option>Viewer</option></select></div>
+        <button class="primary">Send invite</button>
+      </div>
+    </form>
+    <div class="panel admin-only">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>State</th><th>Action</th></tr></thead>
+        <tbody id="users">
+          <tr><td>Alex Example</td><td data-label="Email">alex@example.com</td><td data-label="Role">Admin</td><td data-label="State" data-state-cell>Active</td><td><span class="meta">You</span></td></tr>
+          <tr><td>Sam Sample</td><td data-label="Email">sam@example.com</td><td data-label="Role"><select aria-label="Role of Sam Sample"><option>Member</option><option>Viewer</option><option>Admin</option></select></td><td data-label="State" data-state-cell>Active</td><td><button type="button" class="danger" data-confirm="deactivate">Deactivate</button></td></tr>
+          <tr><td>Not joined yet</td><td data-label="Email">jo@example.com</td><td data-label="Role">Member</td><td data-label="State" data-state-cell>Invite expired</td><td><button type="button" data-resend>Resend invite</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- S10 -->
+  <section class="screen" data-screen="account" hidden>
+    <div class="panel narrow">
+      <h1>Account</h1>
+      <p>Alex Example <span class="meta">· alex@example.com</span></p>
+      <label class="check"><input type="checkbox" id="emails" checked> Email me status updates</label>
+      <a class="btn" href="#sign-in">Sign out</a>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirm" aria-labelledby="c-title">
+  <form method="dialog">
+    <h2 id="c-title"></h2>
+    <p id="c-body" style="margin:12px 0"></p>
+    <div id="c-sev-wrap" style="margin-bottom:12px" hidden><label for="c-sev">New severity</label><select id="c-sev"><option>SEV1</option><option>SEV2</option><option>SEV3</option></select></div>
+    <div class="head"><button value="no" id="c-no">Cancel</button><button value="yes" class="primary" id="c-ok"></button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const screens = $$('[data-screen]').map(e => e.dataset.screen);
+const signedOut = ['sign-in', 'forgot', 'set-password', 'link-expired'];
+let resolved = false, practice = false, timer, pending = null;
+
+const toast = msg => { $('#toast').textContent = msg; clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 3000); };
+const now = () => new Date().toTimeString().slice(0, 5);
+
+function item(text, meta) {
+  const li = document.createElement('li');
+  const a = document.createElement('span'); a.className = 'grow'; a.textContent = text;
+  const b = document.createElement('span'); b.className = 'meta'; b.textContent = meta;
+  li.append(a, b);
+  return li;
+}
+function saveSelect(select, message) {
+  const apply = () => { log(message(select.value)); refresh(); toast('Saved'); };
+  const host = select.closest('li') || select.closest('.roles > div');
+  host.querySelector('.conflict')?.remove();
+  if (!$('#m-conflict').checked) return apply();
+  $('#m-conflict').checked = false;
+  const mine = select.value;
+  select.value = [...select.options].map(o => o.value).find(v => v && v !== mine);
+  refresh();
+  const warn = document.createElement('div');
+  warn.className = 'warn conflict';
+  warn.setAttribute('role', 'alert');
+  warn.textContent = 'Someone else changed this to ' + select.value + '. You chose ' + (mine || 'unfilled') + '.';
+  const choice = (label, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { warn.remove(); run(); }; warn.append(b); };
+  choice('Use mine', () => { select.value = mine; apply(); });
+  choice('Keep theirs', () => (select.disabled ? host.querySelector('button') : select).focus());
+  host.append(warn);
+}
+function statusSelect(label, options, value) {
+  const s = document.createElement('select');
+  s.setAttribute('aria-label', label);
+  options.forEach(o => s.add(new Option(o, o, false, o === value)));
+  s.onchange = () => saveSelect(s, v => 'Changed to ' + v + ': ' + label);
+  return s;
+}
+const log = text => $('#timeline').prepend(item(text, 'Alex Example · ' + now()));
+
+function refresh() {
+  const screen = location.hash.slice(1);
+  const major = $('#sev').value !== 'SEV3';
+  $('#overdue').hidden = !($('#m-overdue').checked && major && !resolved && !isViewer() && !signedOut.includes(screen));
+  $('#stale').hidden = !$('#m-stale').checked;
+  $$('[data-fresh]').forEach(e => e.textContent = $('#m-stale').checked ? 'Not updating · last updated 14:32' : 'Live · updated just now');
+  $('[data-screen="incident"]').classList.toggle('is-resolved', resolved);
+  $('#unfilled').hidden = !!$('#comms').value || resolved;
+  $$('[data-sev-badge]').forEach(e => { e.textContent = $('#sev').value; e.className = 'badge ' + $('#sev').value.toLowerCase(); });
+  $$('[data-status-badge]').forEach(e => { e.textContent = resolved ? 'Resolved' : 'Open'; e.className = resolved ? 'badge resolved' : 'badge'; });
+  $$('[data-practice]').forEach(e => e.hidden = !practice);
+  $$('[data-lead]').forEach(e => e.textContent = $('#lead').value);
+  $$('[data-open-only]').forEach(e => e.hidden = resolved);
+  $$('[data-resolved-only]').forEach(e => e.hidden = !resolved);
+  $$('#lead, #comms, #actions select, #attempts select').forEach(e => e.disabled = resolved || $('#role').value === 'viewer');
+  $('#post').textContent = practice ? 'Post (no email: practice)' : 'Post and email subscribers';
+  const row = $('#rows tr');
+  row.dataset.sev = $('#sev').value;
+  row.dataset.state = resolved ? 'resolved' : 'open';
+  row.dataset.kind = practice ? 'practice' : 'real';
+  const card = $('#live-card'), heading = $('#resolved-heading');
+  if (resolved) heading.after(card); else $('[data-screen="status"] h2').after(card);
+  filter();
+}
+// The overdue prompt is for the lead and communications owner, never a viewer.
+function isViewer() { return $('#role').value === 'viewer'; }
+
+function filter() {
+  let shown = 0;
+  $$('#rows tr').forEach(r => {
+    const ok = r.querySelector('a').textContent.toLowerCase().includes($('#q').value.toLowerCase())
+      && (!$('#f-state').value || r.dataset.state === $('#f-state').value)
+      && (!$('#f-sev').value || r.dataset.sev === $('#f-sev').value)
+      && (!$('#f-practice').value || (r.dataset.kind || 'real') === $('#f-practice').value);
+    r.hidden = !ok;
+    if (ok) shown++;
+  });
+  $('#no-rows').hidden = shown > 0;
+}
+
+function route(focus) {
+  let name = location.hash.slice(1);
+  if (!screens.includes(name)) name = 'incidents';
+  if (name === 'declare' && $('#role').value === 'viewer') name = 'status';
+  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+  $$('[data-screen]').forEach(e => e.hidden = e.dataset.screen !== name);
+  $('#topbar').hidden = signedOut.includes(name);
+  $$('#mainnav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#mainnav').classList.remove('open');
+  $('#menu').setAttribute('aria-expanded', 'false');
+  refresh();
+  if (focus) { $('#content').focus({ preventScroll: true }); scrollTo(0, 0); }
+  goPending();
+}
+addEventListener('hashchange', () => route(true));
+
+function goPending() {
+  if (!pending) return;
+  const el = document.getElementById(pending);
+  pending = null;
+  el.scrollIntoView({ block: 'start' });
+  (el.querySelector('form:not([hidden]) textarea') || el).focus({ preventScroll: true });
+}
+function jump(id) { const el = document.getElementById(id); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }
+
+function edit(panel, button) {
+  if (panel.querySelector('form')) return;
+  const value = panel.querySelector('[data-value]');
+  const name = panel.dataset.field;
+  const form = document.createElement('form');
+  form.innerHTML = '<div class="warn" hidden></div><textarea required></textarea>' +
+    '<p class="hint">Do not paste passwords, keys or customer data.</p>' +
+    '<div class="head"><button class="primary" data-save>Save</button><button type="button" data-cancel>Cancel</button></div>';
+  const area = form.querySelector('textarea');
+  area.setAttribute('aria-label', name);
+  area.value = value.hasAttribute('data-empty') ? '' : value.textContent;
+  const close = () => { form.remove(); value.hidden = false; button.hidden = false; button.focus(); };
+  const original = area.value;
+  let newer = null;
+  form.querySelector('[data-cancel]').onclick = () => {
+    if (newer !== null) { value.textContent = newer; value.removeAttribute('data-empty'); close(); }
+    else if (area.value !== original) ask('discard', null, close);
+    else close();
+  };
+  form.onsubmit = e => {
+    e.preventDefault();
+    if ($('#m-conflict').checked) {
+      $('#m-conflict').checked = false;
+      const w = form.querySelector('.warn');
+      w.hidden = false;
+      w.setAttribute('role', 'alert');
+      newer = 'Newer text saved by Sam Sample.';
+      w.textContent = 'Someone else saved a newer version: “' + newer + '” Your text is below. Edit it if needed.';
+      form.querySelector('[data-save]').textContent = 'Save mine';
+      form.querySelector('[data-cancel]').textContent = 'Discard mine';
+      return;
+    }
+    value.textContent = area.value;
+    value.removeAttribute('data-empty');
+    if (panel.closest('[data-screen="incident"]')) log(name + ' changed');
+    close();
+    toast('Saved');
+  };
+  value.hidden = true;
+  button.hidden = true;
+  panel.append(form);
+  area.focus();
+}
+
+const confirms = {
+  resolve: ['Resolve incident?', 'The time is recorded and a postmortem draft is created.', 'Resolve'],
+  reopen: ['Reopen incident?', 'The incident becomes open again. Its record is kept.', 'Reopen'],
+  deactivate: ['Deactivate user?', 'They lose access at once. Their past entries keep their name.', 'Deactivate'],
+  severity: ['Change severity?', 'SEV1 and SEV2 need a status update every 30 minutes. SEV3 does not.', 'Change severity'],
+  discard: ['Discard your changes?', 'The text you typed will be lost.', 'Discard'],
+  'reopen-sample': ['Reopen incident?', 'The incident becomes open again. Its record is kept.', 'Reopen']
+};
+function ask(kind, trigger, onYes) {
+  const d = $('#confirm');
+  [$('#c-title').textContent, $('#c-body').textContent, $('#c-ok').textContent] = confirms[kind];
+  d.returnValue = '';
+  $('#c-no').textContent = kind === 'discard' ? 'Keep editing' : 'Cancel';
+  $('#c-sev-wrap').hidden = kind !== 'severity';
+  $('#c-sev').value = $('#sev').value;
+  d.onclose = () => {
+    if (d.returnValue !== 'yes') return;
+    if (kind === 'severity') {
+      if ($('#c-sev').value === $('#sev').value) return;
+      $('#sev').value = $('#c-sev').value;
+      saveSelect($('#sev'), v => 'Severity set to ' + v);
+    } else if (kind === 'discard') {
+      onYes();
+    } else if (kind === 'reopen-sample') {
+      $('#sample-status').textContent = 'Open'; $('#sample-status').className = 'badge';
+      trigger.hidden = true;
+      toast('Incident reopened');
+    } else if (kind === 'deactivate') {
+      trigger.closest('tr').querySelector('[data-state-cell]').textContent = 'Deactivated';
+      trigger.disabled = true;
+      toast('User deactivated');
+    } else {
+      resolved = kind === 'resolve';
+      log(resolved ? 'Incident resolved' : 'Incident reopened');
+      refresh();
+      $('#content').focus({ preventScroll: true });
+      toast(resolved ? 'Incident resolved' : 'Incident reopened');
+    }
+  };
+  d.showModal();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  if (t.hasAttribute('data-skip')) { e.preventDefault(); $('#content').focus(); }
+  if (t.dataset.jump) jump(t.dataset.jump);
+  if (t.dataset.goto) {
+    e.preventDefault();
+    pending = t.dataset.goto;
+    if (location.hash === '#incident') goPending(); else location.hash = 'incident';
+  }
+  if (t.hasAttribute('data-edit')) edit(t.closest('[data-field]'), t);
+  if (t.dataset.confirm) ask(t.dataset.confirm, t);
+  if (t.hasAttribute('data-resend')) {
+    t.closest('tr').querySelector('[data-state-cell]').textContent = 'Invite sent today';
+    toast('Invite sent again');
+  }
+  if (t.hasAttribute('data-done-btn')) {
+    const badge = t.closest('tr, li').querySelector('.badge');
+    badge.textContent = 'Done today'; badge.className = 'badge resolved';
+    t.remove(); toast('Follow-up marked done');
+  }
+});
+
+$('#menu').onclick = () => $('#menu').setAttribute('aria-expanded', $('#mainnav').classList.toggle('open'));
+
+$$('[data-add]').forEach(form => form.onsubmit = e => {
+  e.preventDefault();
+  const kind = form.dataset.add;
+  const [first, second, third] = $$('input, textarea, select', form);
+  const text = first.value;
+  if (kind === 'actions') {
+    const li = item(text, second.value);
+    li.append(statusSelect('Status of: ' + text, ['To do', 'In progress', 'Done'], 'To do'));
+    $('#actions').append(li);
+    log('Action added: ' + text);
+  } else if (kind === 'attempts') {
+    const li = item(text, 'Alex Example · ' + now());
+    li.append(statusSelect('Outcome of: ' + text, ['Unknown', 'Worked', 'Did not work'], second.value));
+    $('#attempts').append(li);
+    log('Attempted fix added: ' + text);
+  } else if (kind === 'updates') {
+    $('#updates').prepend(item(text, 'Alex Example · ' + now()));
+    $('#latest').textContent = text;
+    $('#latest-time').textContent = 'Latest update · ' + now();
+    $('#latest-time').hidden = false;
+    $('#m-overdue').checked = false;
+    log('Status update posted');
+    refresh();
+  } else if (kind === 'timeline') {
+    log('Note: ' + text);
+  } else {
+    const li = item(text, second.value + ' · due ' + third.value);
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'Open';
+    const done = document.createElement('button'); done.type = 'button'; done.className = 'edit'; done.textContent = 'Mark done'; done.setAttribute('data-done-btn', '');
+    li.append(badge, done);
+    $('#followups').append(li);
+  }
+  form.reset();
+  toast('Saved');
+});
+
+$$('[data-role]').forEach(s => s.onchange = () => saveSelect(s, v => s.dataset.role + ' set to ' + (v || 'unfilled')));
+$$('#actions select, #attempts select').forEach(s => s.onchange = () => saveSelect(s, v => 'Changed to ' + v + ': ' + s.closest('li').querySelector('.grow').firstChild.textContent.trim()));
+
+$('#f-signin').onsubmit = e => {
+  e.preventDefault();
+  const bad = $('#si-pass').value === 'wrong';
+  $('#signin-err').hidden = !bad;
+  if (!bad) location.hash = $('#role').value === 'viewer' ? 'status' : 'incidents';
+};
+$$('form[data-done]').forEach(f => f.onsubmit = e => { e.preventDefault(); toast(f.dataset.done); if (f.dataset.next) location.hash = f.dataset.next; f.reset(); });
+$('#f-declare').onsubmit = e => {
+  e.preventDefault();
+  practice = $('#d-practice').checked;
+  resolved = false;
+  $$('[data-title]').forEach(el => el.textContent = $('#d-title').value);
+  $('#sev').value = $('#d-sev').value;
+  $('#lead').value = $('#d-lead').value;
+  $('#comms').value = '';
+  // A new incident starts with an empty record.
+  $$('[data-screen="incident"] [data-value]').forEach(v => { v.textContent = 'Not written yet.'; v.setAttribute('data-empty', ''); });
+  ['#actions', '#attempts', '#updates', '#timeline'].forEach(id => $(id).replaceChildren());
+  $('[data-screen="incident"] details').hidden = true;
+  $('#latest').textContent = 'No status update yet.';
+  $('#latest-time').hidden = true;
+  $$('[data-screen="incident"] .conflict, [data-screen="incident"] [data-field] form').forEach(e => e.remove());
+  $$('[data-screen="incident"] [data-value], [data-screen="incident"] [data-edit]').forEach(e => e.hidden = false);
+  $('#m-overdue').checked = false;
+  $('#declared').textContent = 'Declared just now';
+  log('Incident declared as ' + $('#d-sev').value);
+  e.target.reset();
+  location.hash = 'incident';
+};
+$('#f-invite').onsubmit = e => {
+  e.preventDefault();
+  const email = $('#i-email').value;
+  const row = $('#users').insertRow();
+  [['', 'Not joined yet'], ['Email', email], ['Role', $('#i-role').value], ['State', 'Invite sent today']].forEach(([label, text]) => {
+    const cell = row.insertCell(); cell.textContent = text; if (label) cell.dataset.label = label;
+    if (label === 'State') cell.setAttribute('data-state-cell', '');
+  });
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Resend invite'; b.setAttribute('data-resend', '');
+  row.insertCell().append(b);
+  toast('Invite sent to ' + email);
+  e.target.reset();
+};
+$('#emails').onchange = e => toast(e.target.checked ? 'Status emails on' : 'Status emails off');
+$('#export').onclick = () => toast('A Markdown file would download here');
+
+$$('#q, #f-state, #f-sev, #f-practice').forEach(e => e.oninput = filter);
+$$('#m-overdue, #m-stale').forEach(e => e.onchange = refresh);
+function applyRole() {
+  const role = $('#role').value;
+  document.body.classList.toggle('viewer', role === 'viewer');
+  document.body.classList.toggle('admin', role === 'admin');
+  $('[data-not-admin]').hidden = role === 'admin';
+  route();
+}
+$('#role').onchange = applyRole;
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const v = $('#theme').value;
+  document.documentElement.dataset.theme = v === 'system' ? (dark.matches ? 'dark' : 'light') : v;
+}
+$('#theme').onchange = applyTheme;
+dark.addEventListener('change', applyTheme);
+
+applyTheme();
+applyRole();
+</script>
+</body>
+</html>

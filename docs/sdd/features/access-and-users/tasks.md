@@ -1,0 +1,15 @@
+# F01 Access and users: tasks
+
+- [ ] F01-T01 Add the auth schema, first migration and integration test database helpers (covers REQ-01, NFR-05; tests F01-TC22)
+- [ ] F01-T02 Configure Better Auth and prove invite link, reset, deactivation and role column (T-03) (covers REQ-01, REQ-03, REQ-04, NFR-05; tests F01-TC03, F01-TC11, F01-TC13, F01-TC23)
+- [ ] F01-T03 Add session and role checks (covers REQ-05, NFR-04; tests F01-TC08, F01-TC19, F01-TC20)
+- [ ] F01-T04 Add `apiRoute`, the error shape, `Origin` check, body validation and logging (covers REQ-05, NFR-04; tests F01-TC18, F01-TC26)
+- [ ] F01-T05 Add the mailer with SMTP and SES and the invite and reset templates (covers REQ-01, REQ-03; tests F01-TC01, F01-TC07)
+- [ ] F01-T06 Expose only the allow-listed auth endpoints and add the failed sign-in limit (covers REQ-02, NFR-05; tests F01-TC09, F01-TC24, F01-TC25, F01-TC27)
+- [ ] F01-T07 Add the set-password route and reset request rules (covers REQ-01, REQ-03; tests F01-TC04, F01-TC05, F01-TC10, F01-TC12)
+- [ ] F01-T08 Add the users service and API: invite, resend, role, deactivate (covers REQ-01, REQ-04, REQ-05; tests F01-TC02, F01-TC06, F01-TC14, F01-TC15, F01-TC16, F01-TC17)
+- [ ] F01-T09 Add the first-admin seed (T-02) (covers REQ-01; tests F01-TC28)
+- [ ] F01-T10 Set up shadcn/ui, the app shell, top bar, shared components and `apiFetch` (covers REQ-05; tests F01-TC33)
+- [ ] F01-T11 Build S01 and S02 (covers REQ-01, REQ-02, REQ-03; tests F01-TC09, F01-TC05)
+- [ ] F01-T12 Build S09, S10 sign-out, the placeholder pages and the root redirect (covers REQ-01, REQ-04, NFR-04; tests F01-TC32, F01-TC33, F01-TC21)
+- [ ] F01-T13 Set up Playwright with user and mail helpers and write E2E-01 to 03 (covers REQ-01, REQ-02, REQ-03, REQ-04, NFR-05; tests F01-TC29, F01-TC30, F01-TC31)
