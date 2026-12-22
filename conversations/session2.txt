@@ -1,0 +1,335 @@
+================================================================================
+Session 2: SDD FDE workflow problem discovery
+Session ID: b9bc1bbc-0e2f-42c4-8db9-9472bfdc2565
+Started: 22 Dec 2026, 3:10:01 pm IST
+Last activity: 22 Dec 2026, 3:13:31 pm IST
+================================================================================
+
+USER:
+    /sdd-fde-workflow problem-discovery Create a product to solve this problem statement:
+    When a production system goes down, engineering teams need to coordinate people, understand what's broken, communicate updates, track actions, and document what happened.
+
+[Skill instructions loaded]
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\sdd-fde-workflow\phases\problem-discovery.md
+
+TOOL CALL: Glob
+    pattern: **/*
+
+TOOL RESULT:
+    .claude\skills\sdd-fde-workflow\phases\problem-discovery.md
+    .claude\skills\sdd-fde-workflow\phases\requirements.md
+    .claude\skills\sdd-fde-workflow\phases\architecture.md
+    .claude\skills\sdd-fde-workflow\phases\infrastructure.md
+    .claude\skills\sdd-fde-workflow\phases\e2e-testing.md
+    .claude\skills\sdd-fde-workflow\phases\scaffolding.md
+    .claude\skills\sdd-fde-workflow\phases\feature-planning.md
+    .claude\skills\sdd-fde-workflow\phases\implementation.md
+    .claude\skills\sdd-fde-workflow\phases\final-validation.md
+    .claude\skills\sdd-fde-workflow\reviewers\ux.md
+    .claude\skills\sdd-fde-workflow\reviewers\security.md
+    .claude\skills\sdd-fde-workflow\reviewers\qa.md
+    .claude\skills\sdd-fde-workflow\reviewers\code.md
+    .claude\skills\sdd-fde-workflow\SKILL.md
+    .claude\skills\sdd-fde-workflow\status.md
+    .claude\skills\sdd-fde-workflow\phases\global-design.md
+    .claude\skills\pr-guidelines\SKILL.md
+    .claude\skills\pr-guidelines\template.md
+
+TOOL RESULT:
+    1	# 1. Problem discovery
+    2	
+    3	**Goal:** understand the customer's problem before discussing any solution.
+    4	**Needs:** the brief, given as text or a file path. If there is none, ask for it.
+    5	**Creates:** `docs/sdd/problem-statement.md`
+    6	
+    7	## Steps
+    8	
+    9	1. Read the brief and anything it points to.
+    10	2. Work out what is stated, what is implied and what is missing. Look hardest at: who has the problem, how they work today, what it costs them, what success looks like, and what can't change.
+    11	3. Ask about the gaps that would change the outcome. Group related questions and skip the trivial ones.
+    12	4. If the brief prescribes a solution, record it as a constraint or preference and still write down the problem behind it.
+    13	5. Write the doc.
+    14	
+    15	## Document outline
+    16	
+    17	- **Problem:** two or three sentences, with no solution in them
+    18	- **Users and stakeholders:** who, what they need, who decides
+    19	- **Current workflow:** how it is done today and where it hurts
+    20	- **Goals:** `G1`, `G2`…, each with a measure of success
+    21	- **In scope / out of scope**
+    22	- **Constraints:** time, budget, systems, data, compliance
+    23	- **Assumptions:** only ones the user has confirmed
+    24	- **Risks**
+    25	- **Open questions**
+    26	
+    27	**Done when:** someone new could explain who has the problem, why it matters and how we'll know it's solved.
+    28
+
+CLAUDE (thinking):
+    The docs folder is empty, so this is a fresh start, but the brief leaves out who the product serves, how teams cope today, and what success looks like. I'll ask you those before drafting.
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "header": "Customer",
+        "question": "Who is the incident product mainly for?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Small/mid eng teams (Recommended)",
+            "description": "Roughly 10-100 engineers with no dedicated incident tooling or SRE function. Narrow enough to build a focused first version."
+          },
+          {
+            "label": "Your own company's teams",
+            "description": "An internal tool for teams at your organisation, fitted to their systems and process."
+          },
+          {
+            "label": "Large enterprises",
+            "description": "Many teams and services, with SSO, audit and compliance needs."
+          },
+          {
+            "label": "Learning / demo project",
+            "description": "A working prototype for a session or portfolio, with no real customer yet."
+          }
+        ]
+      },
+      {
+        "header": "Today",
+        "question": "How do those teams handle a production outage today?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Chat, calls and docs (Recommended)",
+            "description": "Ad hoc Slack/Teams threads, a video call and a hand-written postmortem. The most common starting point."
+          },
+          {
+            "label": "Alerting tool only",
+            "description": "Something like PagerDuty or Opsgenie pages people, but coordination happens by hand."
+          },
+          {
+            "label": "An incident tool already",
+            "description": "They use a product such as incident.io or FireHydrant and have specific gaps with it."
+          }
+        ]
+      },
+      {
+        "header": "Top pains",
+        "question": "Which problems matter most to solve? Pick the ones success should be measured on.",
+        "multiSelect": true,
+        "options": [
+          {
+            "label": "Slow coordination",
+            "description": "Finding the right people, assigning roles, knowing who is doing what."
+          },
+          {
+            "label": "Unclear picture",
+            "description": "No shared view of what is broken, the impact and what has been tried."
+          },
+          {
+            "label": "Poor comms updates",
+            "description": "Stakeholders and customers get late or inconsistent status updates."
+          },
+          {
+            "label": "Lost record and actions",
+            "description": "Timeline rebuilt from memory, follow-up actions never completed."
+          }
+        ]
+      },
+      {
+        "header": "Limits",
+        "question": "What are the main constraints on a first version?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Few weeks, small build (Recommended)",
+            "description": "A web app MVP by one person or a small team, with minimal integrations and no compliance certification."
+          },
+          {
+            "label": "A few days",
+            "description": "A thin prototype of the core flow only, with no real integrations."
+          },
+          {
+            "label": "Several months",
+            "description": "A production product with chat and alerting integrations, SSO and audit logging."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "Who is the incident product mainly for?"="Small/mid eng teams (Recommended)", "How do those teams handle a production outage today?"="Chat, calls and docs (Recommended)", "Which problems matter most to solve? Pick the ones success should be measured on."="Slow coordination, Unclear picture, Poor comms updates, Lost record and actions", "What are the main constraints on a first version?"="Few weeks, small build (Recommended)". You can now continue with these answers in mind.
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "header": "Audience",
+        "question": "Who needs to receive status updates during an incident?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Internal only (Recommended)",
+            "description": "Leadership, support and other teams. Support relays to customers. Keeps the first version small."
+          },
+          {
+            "label": "Internal and customers",
+            "description": "Also a customer-facing public status page, which adds publishing, approval and uptime concerns."
+          }
+        ]
+      },
+      {
+        "header": "Chat",
+        "question": "Teams coordinate in Slack or Teams today. How should the first version relate to chat?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Web app, chat alongside (Recommended)",
+            "description": "The web app is the incident record; people keep chatting where they do now and paste links. Fits a few-week build."
+          },
+          {
+            "label": "Slack integration required",
+            "description": "Declare and update incidents from Slack. Higher adoption, more build effort."
+          },
+          {
+            "label": "Teams integration required",
+            "description": "Same, for Microsoft Teams."
+          }
+        ]
+      },
+      {
+        "header": "Success",
+        "question": "How should we judge that the first version works?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Proposed targets (Recommended)",
+            "description": "Roles assigned within 5 min; an update at least every 30 min on major incidents; postmortem draft within 1 day; 90% of actions closed by due date."
+          },
+          {
+            "label": "Measure, no targets yet",
+            "description": "Track the same four measures, set targets after a baseline from real incidents."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "Who needs to receive status updates during an incident?"="Internal only (Recommended)", "Teams coordinate in Slack or Teams today. How should the first version relate to chat?"="Web app, chat alongside (Recommended)", "How should we judge that the first version works?"="Proposed targets (Recommended)". You can now continue with these answers in mind.
+
+TOOL CALL: Write
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md
+    content: # Problem statement: production incident response
+    
+    ## Problem
+    
+    When production goes down, small and mid-sized engineering teams have no single place to see who is doing what, what is known to be broken and what has been tried. Responders lose time coordinating, stakeholders get late or inconsistent updates, and the record and follow-up actions are pieced together afterwards, if at all.
+    
+    ## Users and stakeholders
+    
+    Target customer: engineering teams of roughly 10–100 engineers with no dedicated incident tooling or SRE function.
+    
+    | Who | What they need |
+    |---|---|
+    | Incident lead (whoever takes charge) | Declare the incident, get the right people in, assign roles and actions, keep the picture current |
+    | Responders (engineers) | See impact, current understanding, what has been tried and what they own |
+    | Internal stakeholders (leadership, support, other teams) | Timely, consistent status without interrupting responders; support relays it to customers |
+    | Engineering manager | A reliable postmortem and follow-up actions that get finished |
+    
+    Who decides on adoption and pays is not yet known (see Open questions).
+    
+    ## Current workflow
+    
+    | Step | Today | Where it hurts |
+    |---|---|---|
+    | Raise the alarm | Someone posts in Slack or Teams | Unclear whether it is an incident, how severe, and who leads |
+    | Coordinate | Ad hoc threads and a video call | People duplicate work or wait; newcomers ask to be caught up |
+    | Understand the fault | Findings scattered across threads and the call | No shared view of impact, theories and attempted fixes |
+    | Communicate | Someone writes messages when asked or remembered | Updates are late or contradict each other; responders are interrupted |
+    | Track actions | Mentioned in chat or on the call | Owners are unclear and items are dropped |
+    | Document | Postmortem written by hand from memory and scrollback | Slow, incomplete, often skipped; follow-ups are not completed |
+    
+    ## Goals
+    
+    The targets are the starting bar for the first version. No baseline has been measured.
+    
+    | ID | Goal | Measure of success |
+    |---|---|---|
+    | G1 | Get an incident organised quickly | Lead and key roles assigned within 5 minutes of declaring |
+    | G2 | Give everyone one shared, current picture of the incident | Proposed: a person joining late can state the impact, current understanding and owners within 2 minutes without asking a responder |
+    | G3 | Keep internal stakeholders informed | On major incidents, an update at least every 30 minutes |
+    | G4 | Keep a complete record and finish the follow-ups | Postmortem draft within 1 day of resolution; 90% of follow-up actions closed by their due date |
+    
+    ## Scope
+    
+    **In scope (first version)**
+    - A web app that holds the incident record: declaring, severity, roles, current picture, actions, internal status updates, timeline, postmortem draft and follow-ups.
+    - Chat and calls stay where they are; people paste links or notes into the app.
+    
+    **Out of scope (first version)**
+    - Customer-facing public status page.
+    - Slack or Teams integration.
+    - Alerting, paging and on-call scheduling.
+    - Monitoring or automated diagnosis of the fault.
+    - Compliance certification.
+    
+    ## Constraints
+    
+    - A few weeks of build by one person or a small team.
+    - A web app with minimal integrations.
+    
+    ## Assumptions
+    
+    - Teams currently coordinate through chat, calls and hand-written postmortems.
+    - Internal-only status updates are enough for a first version.
+    - Teams will use a web app alongside their chat tool.
+    
+    ## Risks
+    
+    | Risk | Effect | Possible mitigation |
+    |---|---|---|
+    | Responders do not update a second tool under pressure | The picture goes stale and G2, G3 fail | Make updates take seconds; give the upkeep to one role |
+    | The product shares the outage it is meant to manage | Unavailable when needed | Host it separately from the customer's production systems |
+    | Incidents are rare | The tool is unfamiliar when it matters; targets are slow to verify | Very little to learn; support practice incidents |
+    | Incident notes contain secrets or customer data | Sensitive data exposed | Restrict access by organisation; warn against pasting secrets |
+    | Established incident tools already cover this | Weak reason to switch | Stay simpler and quicker to adopt than they are |
+    
+    ## Open questions
+    
+    1. Who is the first real team to try it, and who decides to adopt it?
+    2. How long do these steps take today (baseline for G1–G4)?
+    3. Which severity levels apply, and which count as "major" for the 30-minute update rule?
+    4. Is the 2-minute catch-up measure for G2 acceptable?
+    5. Are there hosting budget, data residency or retention limits?
+    6. Will the product be offered to several organisations, or run for one team?
+    
+
+TOOL RESULT:
+    File created successfully at: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+    Written for: your project team and stakeholders deciding what to build.
+    
+    I wrote the problem statement to [problem-statement.md](docs/sdd/problem-statement.md). It targets engineering teams of about 10–100 people without dedicated incident tooling.
+    
+    | Goal | Measure of success |
+    |---|---|
+    | G1: organise the incident quickly | Lead and key roles assigned within 5 minutes |
+    | G2: one shared, current picture | A late joiner can state impact, current understanding and owners within 2 minutes |
+    | G3: keep internal stakeholders informed | An update at least every 30 minutes on major incidents |
+    | G4: keep the record and finish follow-ups | Postmortem draft within 1 day; 90% of actions closed on time |
+    
+    The first version is a web app used alongside chat, with a few weeks of build. It leaves out a public status page, Slack or Teams integration, paging and automated diagnosis.
+    
+    **Please check:** I proposed the G2 measure myself, since the targets you accepted didn't cover it.
+    
+    **Open questions**
+    - Who is the first team to try it, and who decides to adopt it?
+    - How long do these steps take today?
+    - Which severity levels apply, and which count as "major"?
+    - Are there limits on hosting budget, data residency or retention?
+    - Is it for one team or several organisations?
+    
+    The next phase is `/sdd-fde-workflow requirements`.
+    
+    Would you like to share this document with others using Coditas Share? That connector isn't authorised yet, so you'd first need to connect it in your claude.ai connector settings.

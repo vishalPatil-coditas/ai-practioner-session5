@@ -1,0 +1,990 @@
+================================================================================
+Session 7: SDD FDE workflow e2e testing
+Session ID: e55119cb-7cb6-4b64-a502-c0dddcce21c8
+Started: 22 Dec 2026, 3:31:49 pm IST
+Last activity: 22 Dec 2026, 3:33:03 pm IST
+================================================================================
+
+USER:
+    /sdd-fde-workflow e2e-testing be quick and use max 2 agents if required
+
+[Skill instructions loaded]
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\sdd-fde-workflow\phases\e2e-testing.md
+
+TOOL RESULT:
+    1	# 6. E2E testing
+    2	
+    3	**Goal:** plan the end-to-end checks that prove the product works for its users.
+    4	**Needs:** `requirements.md`, `plan.md`; also `design.md` and `infra-plan.md` if they exist
+    5	**Creates:** `docs/sdd/testing/e2e-plan.md`
+    6	
+    7	This is a plan. Write no test code here.
+    8	
+    9	## Steps
+    10	
+    11	1. List the critical user journeys, taking Must requirements first.
+    12	2. Write a few scenarios that cross the whole system. Leave single-feature detail to the test cases in phase 8.
+    13	3. Include the failures that matter most, such as lost access, bad input or an external service being down.
+    14	4. Use the project's existing E2E tool. If there is none, ask.
+    15	
+    16	## Document outline
+    17	
+    18	- **Approach:** tool, what is real and what is mocked, browsers or devices
+    19	- **Scenarios**
+    20	
+    21	  | ID | Covers | Journey | Steps | Expected result | Priority |
+    22	  |---|---|---|---|---|---|
+    23	  | E2E-01 | REQ-01, REQ-03 | … | … | … | Must |
+    24	
+    25	- **Test data:** how it is created and cleaned up
+    26	- **Environment and CI:** where and when the tests run
+    27	- **Entry and exit criteria**
+    28	- **Not covered:** requirements with no scenario, and why
+    29	- **Open questions**
+    30	
+    31	**Done when:** every Must requirement has a scenario or a reason under "Not covered".
+    32
+
+TOOL CALL: Glob
+    pattern: docs/**/*
+
+TOOL RESULT:
+    docs\sdd\requirements.md
+    docs\sdd\problem-statement.md
+    docs\sdd\plan.md
+    docs\sdd\architecture-decisions.md
+    docs\sdd\tasks.md
+    docs\sdd\layout.html
+    docs\sdd\design.md
+    docs\sdd\infra-plan.md
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\requirements.md
+
+TOOL RESULT:
+    1	# Requirements: production incident response
+    2	
+    3	Source: [problem-statement.md](problem-statement.md). The first version serves **one team**.
+    4	
+    5	## Roles
+    6	
+    7	| Term | Meaning |
+    8	|---|---|
+    9	| Member | Engineer. Declares and edits any incident |
+    10	| Viewer | Leadership, support and others. Reads only |
+    11	| Admin | A member who can also manage users |
+    12	| Incident lead | Member running an incident. Shows responsibility; does not restrict editing |
+    13	| Communications owner | Member posting status updates. May be the same person as the lead |
+    14	
+    15	## Functional requirements
+    16	
+    17	### Access
+    18	
+    19	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    20	|---|---|---|---|---|
+    21	| REQ-01 | An admin invites a user by email as a member or a viewer | G2 | Must | Given an admin, when they invite an address with a role, then that address gets a link to set a password and the account has that role |
+    22	| REQ-02 | A user signs in with email and password | G2 | Must | Given an active account, when the correct password is entered, then the user is signed in; a wrong password is refused without saying whether the email exists |
+    23	| REQ-03 | A user resets a forgotten password by email | G2 | Must | Given an active account, when a reset is requested, then a single-use, expiring link is emailed and sets a new password |
+    24	| REQ-04 | An admin deactivates a user | G2 | Must | Given a deactivated user, when they try to sign in or use an existing session, then access is refused; their past entries keep their name |
+    25	| REQ-05 | A viewer cannot change anything about an incident | G2 | Must | Given a viewer, when they attempt any change through the screens or the API, then it is refused |
+    26	
+    27	### Organising an incident
+    28	
+    29	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    30	|---|---|---|---|---|
+    31	| REQ-06 | A member declares an incident with a title and severity | G1 | Must | Given a member, when they submit a title and a severity, then an open incident is created with no other fields required |
+    32	| REQ-07 | The member who declares an incident becomes its lead unless they name another member | G1 | Must | Given a new incident with no other lead chosen, then the declarer is shown as lead |
+    33	| REQ-08 | A member assigns or changes the lead | G1 | Must | Given an open incident, when another member is chosen, then they are shown as lead |
+    34	| REQ-09 | A member assigns or changes the communications owner | G1 | Must | Given an open incident, when a member (including the lead) is chosen, then they are shown as communications owner |
+    35	| REQ-10 | An open incident shows which key role is unfilled | G1 | Should | Given no communications owner, then the incident page says so until one is assigned |
+    36	| REQ-11 | A member changes an incident's severity | G1 | Must | Given an open incident, when severity changes, then the new level is shown and the change is on the timeline |
+    37	
+    38	### Shared current picture
+    39	
+    40	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    41	|---|---|---|---|---|
+    42	| REQ-12 | A member records the incident's impact | G2 | Must | Given an open incident, when impact is saved, then everyone viewing the incident sees it |
+    43	| REQ-13 | A member records the current understanding of the fault | G2 | Must | As REQ-12, for current understanding |
+    44	| REQ-14 | A member records a fix that has been tried, with its outcome | G2 | Must | Given an open incident, when an attempt is added with outcome worked, did not work or unknown, then it is listed with author and time; the outcome can be changed later |
+    45	| REQ-15 | A member creates an action with an owner | G2 | Must | Given an open incident, when an action is saved with a member as owner, then it is listed as to do |
+    46	| REQ-16 | A member changes an action's status | G2 | Must | Given an action, when it is set to to do, in progress or done, then the list shows the new status |
+    47	| REQ-17 | One summary view shows impact, current understanding, roles and open actions with owners | G2 | Must | Given a practice incident, when a person who has not followed it opens the view, then they can state impact, understanding and owners within 2 minutes without asking a responder |
+    48	| REQ-18 | A member adds a note or link to the timeline | G2 | Must | Given an open incident, when a note or link is added, then it appears with author and time; links open |
+    49	| REQ-19 | The app records changes on the timeline automatically | G4 | Must | Given a change to severity, status, role, impact, understanding, attempted fix or action, or a posted status update, then a timeline entry shows what changed, who and when |
+    50	
+    51	### Status updates
+    52	
+    53	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    54	|---|---|---|---|---|
+    55	| REQ-20 | A member posts a status update on an incident | G3 | Must | Given an open incident, when an update is posted, then it is listed with author and time |
+    56	| REQ-21 | A read-only status page lists open incidents with their latest update | G3 | Must | Given a signed-in viewer, when they open the page, then each open incident shows title, severity and latest update; recently resolved incidents show as resolved |
+    57	| REQ-22 | Subscribers receive each posted status update by email | G3 | Must | Given a subscribed user, when an update is posted on a real incident, then they get an email with the title, severity, update text and a link |
+    58	| REQ-23 | A user turns status emails on or off | G3 | Must | Given a user who turned emails off, when an update is posted, then they get none |
+    59	| REQ-24 | The lead and communications owner are prompted when a major incident's update is overdue | G3 | Should | Given an open SEV1 or SEV2, when 30 minutes pass since the last update (or since it became major, if later), then both see a prompt in the app until an update is posted |
+    60	
+    61	### Resolution, record and follow-ups
+    62	
+    63	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    64	|---|---|---|---|---|
+    65	| REQ-25 | A member marks an incident resolved | G4 | Must | Given an open incident, when it is resolved, then the time is recorded and it leaves the open list |
+    66	| REQ-26 | A member reopens a resolved incident | G4 | Should | Given a resolved incident, when reopened, then it is open again with its record intact |
+    67	| REQ-27 | The app assembles a postmortem draft when an incident is resolved | G4 | Must | Given a resolved incident, then a draft exists with severity, duration, roles, impact, understanding, attempted fixes, actions, status updates and timeline, plus empty sections for root cause, what went well and what to improve |
+    68	| REQ-28 | A member edits the postmortem | G4 | Must | Given a draft, when text is edited and saved, then it persists; reopening and resolving again does not overwrite written text |
+    69	| REQ-29 | A member adds a follow-up action with an owner and a due date | G4 | Must | Given a postmortem, when a follow-up is saved without an owner or due date, then it is refused |
+    70	| REQ-30 | A member marks a follow-up done | G4 | Must | Given an open follow-up, when marked done, then the completion date is recorded |
+    71	| REQ-31 | A list shows follow-ups across all incidents | G4 | Must | Given follow-ups, then the list shows owner, due date and status, and marks overdue ones |
+    72	| REQ-32 | The owner of an unfinished follow-up is reminded by email | G4 | Should | Given an open follow-up on a real incident, then the owner gets one email on the due date and one the day after |
+    73	| REQ-33 | The app shows the share of follow-ups closed by their due date | G4 | Could | Given follow-ups past due, then the percentage completed on or before the due date is shown, excluding practice incidents |
+    74	| REQ-34 | A user finds past incidents by title, severity or practice flag | G4 | Should | Given resolved incidents, when the list is searched or filtered, then only matching incidents show |
+    75	| REQ-35 | A user exports a postmortem as Markdown | G4 | Should | Given a postmortem, when exported, then a Markdown file contains all its sections and follow-ups |
+    76	
+    77	### Practice
+    78	
+    79	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    80	|---|---|---|---|---|
+    81	| REQ-36 | A member declares an incident as practice | G1 | Should | Given the practice option, then the incident is clearly marked on every screen where it appears and in exports |
+    82	| REQ-37 | Practice incidents send no status or follow-up email | G1 | Should | Given a practice incident, when updates are posted or follow-ups fall due, then no email is sent |
+    83	
+    84	## Non-functional requirements
+    85	
+    86	| ID | Requirement | Goal | Priority | Acceptance criteria |
+    87	|---|---|---|---|---|
+    88	| NFR-01 | Changes reach other users without a manual reload | G2 | Must | With 30 users on one incident, a saved change appears for the others within 30 seconds |
+    89	| NFR-02 | Pages load quickly | G2 | Should | With 100 user accounts and 30 active on one incident, pages load within 2 seconds |
+    90	| NFR-03 | A save never silently overwrites another person's newer change | G2 | Must | Given two users editing the same field, when the second saves, then they are warned and no text is lost |
+    91	| NFR-04 | Incident data is available only to signed-in users | G2 | Must | A request without a valid session returns no incident data |
+    92	| NFR-05 | Credentials and traffic are protected | G2 | Must | Passwords are stored only as salted hashes; traffic uses HTTPS; repeated failed sign-ins are rate limited |
+    93	| NFR-06 | Users are warned not to paste secrets or customer data | G2 | Should | Free-text entry for notes and findings shows the warning |
+    94	| NFR-07 | The app does not depend on the team's production systems | G2 | Must | Its hosting, database and sign-in share nothing with the production systems it covers |
+    95	| NFR-08 | Incident records are kept indefinitely | G4 | Must | No job deletes incidents or postmortems; records survive restarts and redeploys |
+    96	
+    97	## Business rules and data
+    98	
+    99	| Rule | Detail |
+    100	|---|---|
+    101	| Severity | SEV1: full outage. SEV2: serious degradation. SEV3: minor |
+    102	| Major incident | SEV1 or SEV2; an update is due at least every 30 minutes |
+    103	| Incident status | Open or resolved. A resolved incident can be reopened |
+    104	| Action vs follow-up | An action is work during the incident; a follow-up is work after it, and has a due date |
+    105	| Owners | Only members can hold a role, an action or a follow-up |
+    106	| Email subscription | On by default for every user |
+    107	| First admin | Created when the app is set up |
+    108	
+    109	## Out of scope
+    110	
+    111	- Everything listed as out of scope in the [problem statement](problem-statement.md#scope).
+    112	- More than one team or organisation.
+    113	- AI-written postmortems.
+    114	- Google, Microsoft or other single sign-on.
+    115	- A formal availability target.
+    116	- Deleting incidents.
+    117	
+    118	## Open questions
+    119	
+    120	| # | Question | Affects |
+    121	|---|---|---|
+    122	| 1 | Who is the first real team to try it, and who decides to adopt it? | All |
+    123	| 2 | How long do these steps take today (baseline for G1–G4)? | Success measures |
+    124	| 3 | Are there hosting budget or data residency limits? | NFR-07, NFR-08 |
+    125	| 4 | How often must data be backed up, and how much loss is acceptable? | NFR-08 |
+    126	| 5 | Must it work on phones? Is there an accessibility standard to meet? | All screens |
+    127	| 6 | Is there an email service the team already uses? | REQ-01, REQ-03, REQ-22, REQ-32 |
+    128
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\plan.md
+
+TOOL RESULT:
+    1	# Technical plan: production incident response
+    2	
+    3	Sources: [requirements.md](requirements.md), [architecture-decisions.md](architecture-decisions.md). Work items: [tasks.md](tasks.md).
+    4	
+    5	## Tech stack
+    6	
+    7	| Layer | Choice | ADR |
+    8	|---|---|---|
+    9	| Language / runtime | TypeScript on Node.js 26 LTS | ADR-01 |
+    10	| App | Next.js 16 (App Router), one deployable for UI and API | ADR-01 |
+    11	| Data | PostgreSQL 18, Prisma 7 | ADR-02 |
+    12	| Sign-in | Better Auth: email and password, sessions in the database | ADR-03 |
+    13	| Hosting | Separate AWS account: ECS Express Mode (Fargate), RDS | ADR-04 |
+    14	| Email | Amazon SES, behind a mailer interface | ADR-08 |
+    15	| Scheduled work | EventBridge Scheduler running a one-off ECS task | ADR-08 |
+    16	| Local development | Docker Compose: PostgreSQL and a mail catcher | – |
+    17	
+    18	Versions are confirmed and pinned at scaffolding.
+    19	
+    20	## Overview
+    21	
+    22	```mermaid
+    23	flowchart LR
+    24	  B[Browser] -->|HTTPS| W[Web app: pages and API]
+    25	  W --> S[Domain services]
+    26	  W --> A[Auth]
+    27	  S --> D[(PostgreSQL)]
+    28	  A --> D
+    29	  J[Scheduled job] --> D
+    30	  W --> M[Mailer]
+    31	  J --> M
+    32	  M --> E[Amazon SES]
+    33	```
+    34	
+    35	| Component | Does |
+    36	|---|---|
+    37	| Web app | Server-rendered pages; JSON route handlers for writes, polling and export |
+    38	| Domain services | The only code that writes incident data: permission check, validation, conflict check, timeline entry, one transaction |
+    39	| Auth | Invite, sign-in, password reset, roles, deactivation, rate limiting |
+    40	| Database | All records, sessions, rate-limit counters and the email outbox |
+    41	| Mailer | Writes emails to the outbox and sends them |
+    42	| Scheduled job | Every 5 minutes: retries unsent email and queues due follow-up reminders |
+    43	
+    44	## Data model
+    45	
+    46	| Entity | Main fields and relations |
+    47	|---|---|
+    48	| User | name, email, role (admin, member, viewer), active, statusEmails |
+    49	| Session, Account, Verification, RateLimit | Managed by Better Auth |
+    50	| Incident | title, severity, status, isPractice, lead, commsOwner, impact, understanding, declaredAt, resolvedAt, majorSince, revision |
+    51	| Attempt | incident, description, outcome, author |
+    52	| Action | incident, description, owner, status |
+    53	| StatusUpdate | incident, body, author |
+    54	| TimelineEntry | incident, type, details (old and new value, note or link), author, time |
+    55	| Postmortem | one per incident |
+    56	| PostmortemSection | postmortem, key (summary, root cause, went well, to improve), body |
+    57	| FollowUp | postmortem, description, owner, dueDate, completedAt |
+    58	| EmailDelivery | recipient, kind, unique dedupe key, attempts, sentAt |
+    59	
+    60	- Separately edited items carry a `version` (ADR-06).
+    61	- `Incident.revision` rises on every change to the incident or anything under it (ADR-05).
+    62	- `majorSince` is set when an incident becomes SEV1 or SEV2, or is reopened as one. It is cleared at SEV3.
+    63	- Nothing deletes incidents or their children. Users are deactivated, not deleted.
+    64	
+    65	## Interfaces
+    66	
+    67	| API | Use |
+    68	|---|---|
+    69	| `/api/auth/*` | Sign-in, sign-out, password reset |
+    70	| `/api/users`, `/api/users/:id` | Invite, change role, deactivate (admin) |
+    71	| `/api/me/preferences` | Status emails on or off |
+    72	| `/api/incidents`, `/api/incidents/:id` | Declare, list and filter, read, update fields, resolve, reopen |
+    73	| `/api/incidents/:id/{attempts,actions,notes,status-updates}` | Add and change incident items |
+    74	| `/api/incidents/:id/revision` | Cheap poll target |
+    75	| `/api/incidents/:id/postmortem`, `.../sections`, `.../follow-ups` | Read and edit the postmortem |
+    76	| `/api/incidents/:id/postmortem/export` | Markdown file |
+    77	| `/api/follow-ups` | All follow-ups and the on-time share |
+    78	| `/api/status` | Open and recently resolved incidents |
+    79	| `/api/health` | Load balancer check, no data |
+    80	
+    81	External systems: Amazon SES only.
+    82	
+    83	## Cross-cutting
+    84	
+    85	| Area | Approach |
+    86	|---|---|
+    87	| Authorisation | Every route and page checks the session. Domain services check the role, so viewers cannot write |
+    88	| State rules | Incident fields, attempts, actions and status updates change only while open. A resolved incident allows reopen, postmortem edits and follow-ups |
+    89	| Input | Validated with schemas at the API. Links must be `http` or `https`. Text is rendered escaped |
+    90	| CSRF | `SameSite` cookies and an `Origin` check on every write |
+    91	| Errors | One JSON shape. 401 no session, 403 role, 409 conflict (returns the current value), 422 invalid |
+    92	| Logging | Structured logs to CloudWatch, with a request ID. No passwords, tokens or incident text |
+    93	| Configuration | Environment variables, secrets in AWS Secrets Manager. Includes the team time zone for due dates |
+    94	| Secrets warning | One shared free-text component shows it (NFR-06) |
+    95	
+    96	## Requirement coverage
+    97	
+    98	| IDs | Met by |
+    99	|---|---|
+    100	| REQ-01, REQ-02, REQ-03, REQ-04 | Auth; Mailer for links |
+    101	| REQ-05, NFR-04 | Session and role checks in Web app and Domain services |
+    102	| REQ-06, REQ-07, REQ-08, REQ-09, REQ-11 | Domain services: incident |
+    103	| REQ-10, REQ-17 | Web app: incident summary page |
+    104	| REQ-12, REQ-13, REQ-14, REQ-15, REQ-16, REQ-18 | Domain services: incident items |
+    105	| REQ-19 | Domain services write the timeline in the same transaction |
+    106	| REQ-20 | Domain services: status updates |
+    107	| REQ-21 | Web app: status page |
+    108	| REQ-22, REQ-23 | Mailer and outbox; user preference |
+    109	| REQ-24 | Web app computes overdue from `majorSince` and the last update; no job |
+    110	| REQ-25, REQ-26 | Domain services: resolve and reopen |
+    111	| REQ-27, REQ-28, REQ-35 | Postmortem module (ADR-09) |
+    112	| REQ-29, REQ-30, REQ-31, REQ-33 | Domain services: follow-ups; follow-ups page |
+    113	| REQ-32 | Scheduled job and Mailer; one email per dedupe key |
+    114	| REQ-34 | Web app: incident list filters |
+    115	| REQ-36 | `isPractice` flag shown by a shared badge and in exports |
+    116	| REQ-37 | Mailer refuses status and follow-up email for practice incidents |
+    117	| NFR-01 | Revision polling every 10 seconds (ADR-05) |
+    118	| NFR-02 | Server rendering, indexed queries; load test (T-12) |
+    119	| NFR-03 | Version checks (ADR-06) |
+    120	| NFR-05 | Better Auth hashing and rate limiting; HTTPS at the load balancer |
+    121	| NFR-06 | Shared free-text component |
+    122	| NFR-07 | Separate AWS account |
+    123	| NFR-08 | RDS backups and deletion protection; no delete paths |
+    124	
+    125	No gaps.
+    126	
+    127	## Delivery order
+    128	
+    129	| Milestone | Delivers |
+    130	|---|---|
+    131	| M1 Foundation | Skeleton, database, sign-in and user management, first deploy to AWS |
+    132	| M2 Run an incident | REQ-06 to REQ-19, REQ-36, live updates, conflict handling |
+    133	| M3 Keep people informed | REQ-20 to REQ-24, REQ-37 |
+    134	| M4 Close the loop | REQ-25 to REQ-33 |
+    135	| M5 Finish | REQ-34, REQ-35, load test, restore drill |
+    136	
+    137	## Risks and open questions
+    138	
+    139	| Risk | Mitigation |
+    140	|---|---|
+    141	| AWS setup takes a large part of a few-week build | Deploy a bare skeleton in M1; keep to Express Mode defaults |
+    142	| SES starts in a sandbox that only sends to verified addresses | Request production access early (T-07) |
+    143	| AWS running cost is higher than a small managed platform | Estimate in the infrastructure phase |
+    144	| Better Auth may not cover invite links as designed | Prove it first (T-03) |
+    145	
+    146	| # | Open question | Default until answered |
+    147	|---|---|---|
+    148	| 1 | Is there an email service the team already uses? | Amazon SES |
+    149	| 2 | Hosting budget, AWS region, data residency limits? | Smallest sizes; region chosen in the infrastructure phase |
+    150	| 3 | How often to back up, and how much loss is acceptable? | RDS point-in-time recovery, longest automated retention |
+    151	| 4 | Phones and accessibility standard? | Responsive layout; decide in global design |
+    152	| 5 | How long does a resolved incident stay on the status page? | 7 days |
+    153	
+    154	Team, adoption and baseline questions stay in [requirements.md](requirements.md#open-questions).
+    155
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\design.md
+
+TOOL RESULT:
+    1	# Global design: production incident response
+    2	
+    3	Sources: [requirements.md](requirements.md), [plan.md](plan.md). Mock-up: [layout.html](layout.html).
+    4	
+    5	**Direction:** calm, high-contrast operations style with shadcn/ui and Tailwind CSS. Light and dark themes follow the system setting. Everything works on phones. Accessibility: basic good practice, no formal standard.
+    6	
+    7	## Principles
+    8	
+    9	1. **Current picture first.** Impact, understanding and owners are visible without opening anything.
+    10	2. **Updating takes seconds.** Edit in place; ask only for what is required.
+    11	3. **Never lose or mislead.** Typed text is kept, stale data says so, and colour is never the only signal.
+    12	
+    13	## Screens
+    14	
+    15	| ID | Screen | Route | Purpose | Covers |
+    16	|---|---|---|---|---|
+    17	| S01 | Sign in | `/sign-in` | Sign in with email and password | REQ-02, NFR-04, NFR-05 |
+    18	| S02 | Forgot / set password | `/forgot-password`, `/set-password` | Request a reset; set a password from a reset or invite link; expired or used link | REQ-01, REQ-03 |
+    19	| S03 | Incidents | `/incidents` | Open and resolved incidents, with search and filters | REQ-25, REQ-34, REQ-36 |
+    20	| S04 | Declare incident | `/incidents/new` | Title and severity; optional lead and practice flag | REQ-06, REQ-07, REQ-36 |
+    21	| S05 | Incident | `/incidents/:id` | The summary view and all work during an incident | REQ-08 to REQ-20, REQ-24 to REQ-26, REQ-36, REQ-37, NFR-01, NFR-03, NFR-06 |
+    22	| S06 | Postmortem | `/incidents/:id/postmortem` | Facts, written sections, follow-ups, export | REQ-27 to REQ-30, REQ-35 |
+    23	| S07 | Follow-ups | `/follow-ups` | All follow-ups, overdue marks, on-time share; mark done on each open row | REQ-30, REQ-31, REQ-33 |
+    24	| S08 | Status | `/status` | Read-only: open and recently resolved incidents with latest update | REQ-21 |
+    25	| S09 | Users | `/users` | Invite, pending invites with resend, change role, deactivate (admin only) | REQ-01, REQ-04 |
+    26	| S10 | Account | `/account` | Status emails on or off; sign out | REQ-23 |
+    27	
+    28	Viewers see the same screens without edit controls; controls are removed, not disabled (REQ-05).
+    29	
+    30	### Incident screen (S05)
+    31	
+    32	| Order | Block | Notes |
+    33	|---|---|---|
+    34	| 1 | Header | Severity, title, status, practice badge, declared time and duration, Resolve or Reopen |
+    35	| 2 | Roles | Lead and communications owner; an unfilled role is called out (REQ-10). Severity sits here and changes through a dialog |
+    36	| 3 | Impact, Current understanding | Edit in place |
+    37	| 4 | Actions | Open first; done ones collapsed |
+    38	| 5 | Attempted fixes | Outcome: worked, did not work, unknown |
+    39	| 6 | Status updates | Composer and list, newest first |
+    40	| 7 | Timeline | Note or link composer; newest first |
+    41	
+    42	- Wide screens: blocks 3 to 5 in the main column, 6 and 7 in a side column. Narrow screens: one column in the order above, with a sticky "jump to" bar.
+    43	- Blocks 1 to 4 are the 2-minute catch-up view (REQ-17).
+    44	- A resolved incident is read-only, links to its postmortem and offers Reopen.
+    45	- Jumping to a block leaves its heading clear of the sticky bar.
+    46	
+    47	### Emails
+    48	
+    49	Plain, short, with a link back to the app.
+    50	
+    51	| Email | Subject | Body | Covers |
+    52	|---|---|---|---|
+    53	| Invite | You are invited to Incident Response | Role and set-password link | REQ-01 |
+    54	| Reset | Reset your password | Single-use link and expiry | REQ-03 |
+    55	| Status update | `[SEV1] <title>: status update` | Severity, update text, incident link, how to turn emails off | REQ-22, REQ-23 |
+    56	| Follow-up reminder | Follow-up due: `<description>` | Due date, incident title, postmortem link | REQ-32 |
+    57	
+    58	## Navigation
+    59	
+    60	- **Top bar:** Incidents, Status, Follow-ups, Users (admin), account menu, and **Declare incident** (members). On phones the links collapse into a menu; Declare stays visible.
+    61	- **Landing page:** Incidents for members, Status for viewers.
+    62	- **Incident links** always open the incident, open or resolved. The postmortem links back to it (REQ-26).
+    63	
+    64	```mermaid
+    65	flowchart LR
+    66	  SI[Sign in] --> I[Incidents]
+    67	  SI --> ST[Status]
+    68	  I -->|Declare| D[Declare] --> INC[Incident]
+    69	  I --> INC
+    70	  ST --> INC
+    71	  INC -->|Resolve| PM[Postmortem]
+    72	  PM -->|Back| INC
+    73	  PM -->|Add follow-up| F[Follow-ups]
+    74	  F --> PM
+    75	```
+    76	
+    77	## Tokens
+    78	
+    79	Names follow shadcn/ui CSS variables.
+    80	
+    81	### Colour
+    82	
+    83	| Token | Light | Dark | Use |
+    84	|---|---|---|---|
+    85	| `background` | `#f7f8fa` | `#0f1218` | Page |
+    86	| `card` | `#ffffff` | `#171b23` | Panels |
+    87	| `foreground` | `#14181f` | `#e8eaf0` | Text |
+    88	| `muted` | `#eef0f3` | `#222833` | Subtle fill |
+    89	| `muted-foreground` | `#525b6b` | `#a7b0c0` | Secondary text |
+    90	| `border` | `#d5d9e0` | `#303745` | Dividers |
+    91	| `input` | `#7d8798` | `#6b7589` | Field borders |
+    92	| `primary` / text on it | `#1d4ed8` / `#ffffff` | `#7aa7ff` / `#0b1220` | Main action, links |
+    93	| `ring` | `#2563eb` | `#9cc0ff` | Focus |
+    94	| `sev1` / text | `#b91c1c` / `#ffffff` | `#f87171` / `#1a0505` | SEV1 |
+    95	| `sev2` / text | `#b45309` / `#ffffff` | `#fbbf24` / `#1a1202` | SEV2 |
+    96	| `sev3` / text | `#475569` / `#ffffff` | `#94a3b8` / `#0b0f17` | SEV3 |
+    97	| `practice` / text | `#6d28d9` / `#ffffff` | `#c4a5ff` / `#150a2e` | Practice |
+    98	| `success` | `#15703a` | `#4ade80` | Done, resolved |
+    99	| `warning` fill / text | `#fef3c7` / `#78350f` | `#3a2c08` / `#fde68a` | Overdue, secrets hint |
+    100	| `destructive` fill / text | `#fee2e2` / `#7f1d1d` | `#3f1515` / `#fecaca` | Errors, deactivate |
+    101	
+    102	### Type, spacing, shape
+    103	
+    104	| Item | Value |
+    105	|---|---|
+    106	| Font | System UI stack; monospace for nothing but pasted code |
+    107	| Sizes | 13 meta, 15 body on desktop, 16 body and inputs on phones, 18 block title, 24 page title |
+    108	| Weight | 400 body, 600 titles and labels |
+    109	| Spacing | 4, 8, 12, 16, 24, 32 |
+    110	| Radius | 8 for panels and controls; full for badges |
+    111	| Width | Content up to 1200px |
+    112	
+    113	### Time
+    114	
+    115	- Timestamps in the viewer's local time, 24-hour, with relative age: `14:32 · 8 min ago`.
+    116	- Due dates are calendar dates in the team time zone.
+    117	
+    118	## Shared components
+    119	
+    120	| Component | States | Notes |
+    121	|---|---|---|
+    122	| Button | default, hover, focus, busy, disabled | Primary, secondary, destructive |
+    123	| Severity badge | SEV1, SEV2, SEV3 | Always shows the text |
+    124	| Status badge | open, resolved | |
+    125	| Practice badge | on | Shown wherever the incident appears, including lists, emails and exports (REQ-36) |
+    126	| Editable field | view, editing, saving, conflict, error, read-only | Used for impact, understanding, postmortem sections |
+    127	| Free-text area | empty, typing, invalid | Always shows "Do not paste passwords, keys or customer data." (NFR-06) |
+    128	| Member picker | unfilled, filled | Active members only |
+    129	| Action item | to do, in progress, done | Status is a select |
+    130	| Attempt item | worked, did not work, unknown | Outcome is a select |
+    131	| Timeline entry | automatic, note, link | What, who, when |
+    132	| Overdue banner | hidden, shown | See Patterns |
+    133	| Freshness indicator | live, not updating | On S03, S05, S08; all change together |
+    134	| Data list | table, stacked cards | Cards below 640px |
+    135	| Confirm dialog | open, busy | |
+    136	
+    137	## Patterns
+    138	
+    139	| Situation | Behaviour |
+    140	|---|---|
+    141	| Loading | Skeleton in the shape of the content; no full-page spinner |
+    142	| Empty | Say what is missing and offer the next step, e.g. "No open incidents" with Declare. Each list on the incident screen has its own message; viewers and resolved incidents get "None recorded" |
+    143	| Saved | Value updates in place; short "Saved" message announced politely |
+    144	| Invalid (422) | Message under the field; focus moves to the first invalid field |
+    145	| Conflict (409), text | Show the newer saved value above the user's text, which stays editable. **Save mine** writes it; **Discard mine** shows the newer value (NFR-03) |
+    146	| Conflict (409), drop-down | For severity, roles, action status and fix outcome: show the newer value, say what the user chose, offer **Use mine** or **Keep theirs** (NFR-03) |
+    147	| Unsaved text | Drafts stay in the browser tab until saved or discarded and are cleared on sign-out. Cancel asks before discarding changed text; closing the tab warns |
+    148	| Signed out (401) | Go to sign in and return afterwards |
+    149	| Not allowed (403) | "Your role can read but not change this" |
+    150	| Network or server error | Keep the typed text, show Retry |
+    151	| Live update | Refresh data in place without moving focus or overwriting an open editor (NFR-01) |
+    152	| Polling failing | Banner pinned to the bottom of the window: "Not updating. Last updated 14:32." Every freshness indicator says the same |
+    153	| Overdue update | On every screen for the lead and communications owner; it opens the incident with the composer in view and focused (REQ-24) |
+    154	| Forms | Visible labels; required fields only marked and validated; one primary button |
+    155	| Posting a status update | Button reads **Post and email subscribers**; for practice, **Post (no email: practice)** (REQ-37) |
+    156	| Confirm first | Resolve, reopen, change severity, deactivate user, discard changed text. Other changes save directly; incident changes are recorded on the timeline |
+    157	| Severity change | **Change severity** opens a dialog; nothing saves until confirmed. It says which levels need 30-minute updates (REQ-11, REQ-24) |
+    158	| Expired or used link | Say the link no longer works; offer a new reset link; tell invitees to ask an admin to resend (REQ-01, REQ-03) |
+    159	| Sign-in failure | One message for a wrong email or password; a separate "Too many attempts" message when rate limited |
+    160	
+    161	## Responsive and accessibility
+    162	
+    163	| Width | Layout |
+    164	|---|---|
+    165	| Below 640px | One column; menu button; lists as cards |
+    166	| 640px to 959px | One column; lists as tables |
+    167	| 960px and up | Incident screen in two columns |
+    168	
+    169	- Semantic HTML: headings, landmarks, labelled fields, real buttons and links.
+    170	- Every task works by keyboard; focus is always visible; dialogs hold focus and return it on close.
+    171	- Text contrast at least 4.5:1 in both themes.
+    172	- Touch targets at least 40px high on phones.
+    173	- Saves and incoming changes are announced with a polite live region.
+    174	
+    175	## Open questions
+    176	
+    177	| # | Question | Default until answered |
+    178	|---|---|---|
+    179	| 1 | What is the product called? | "Incident Response" |
+    180	| 2 | Should practice incidents appear on the status page that leadership and support read? | Yes, with the practice badge |
+    181	| 3 | Can a deactivated user be reactivated? | Not in the first version |
+    182	| 4 | Should resolving warn about open actions or a missing final status update? | No warning |
+    183	
+    184	Requirements open question 5 is answered above (phones: yes; accessibility: basic good practice).
+    185
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\infra-plan.md
+
+TOOL RESULT:
+    1	# Infrastructure plan: production incident response
+    2	
+    3	Sources: [requirements.md](requirements.md), [plan.md](plan.md), [architecture-decisions.md](architecture-decisions.md). AWS behaviour and prices were checked on 2026-12-22.
+    4	
+    5	**Settled for this plan:** GitHub Actions; local, staging and production; AWS Mumbai (`ap-south-1`); about $100 a month.
+    6	
+    7	## Overview
+    8	
+    9	One dedicated AWS account and one VPC. Staging and production share the VPC and one load balancer to fit the budget. Each has its own app service, database, secrets and IAM roles.
+    10	
+    11	```mermaid
+    12	flowchart LR
+    13	  U[Browser] -->|HTTPS| ALB[Shared load balancer]
+    14	  ALB --> S[Staging app task]
+    15	  ALB --> P[Production app task]
+    16	  S --> SD[(Staging DB)]
+    17	  P --> PD[(Production DB)]
+    18	  SCH[EventBridge Scheduler] --> J[Job task]
+    19	  J --> PD
+    20	  P --> SES[Amazon SES]
+    21	  J --> SES
+    22	```
+    23	
+    24	| Component | Runs on |
+    25	|---|---|
+    26	| Web app and API | ECS Express Mode service (Fargate, ARM64), one per environment |
+    27	| Database | RDS for PostgreSQL 18, `db.t4g.micro`, single zone, 20 GB gp3 with storage autoscaling to 50 GB |
+    28	| Scheduled job | EventBridge Scheduler, every 5 minutes, one-off Fargate task |
+    29	| Migrations, admin seed | One-off Fargate task started by the release workflow or an admin |
+    30	| Email | SES, called with the task's IAM role (no SMTP password) |
+    31	| Images | One ECR repository, immutable tags (git commit SHA) |
+    32	
+    33	**Network**
+    34	- Two public subnets in two zones: load balancer and tasks. Tasks get public IPs for outbound traffic, so no NAT gateway is needed. Their security groups accept traffic only from the load balancer.
+    35	- Two private subnets with no internet route: databases. Each database accepts port 5432 only from its own environment's tasks.
+    36	- The app uses the AWS-provided HTTPS address (`….ecs.ap-south-1.on.aws`). A custom domain is possible later but means editing the load balancer rule outside Express Mode.
+    37	
+    38	**One image** serves the app, migrations, seed and job; only the command differs. It must therefore include the Prisma CLI, the migrations, the job entry point and the RDS certificate bundle (database connections verify TLS).
+    39	
+    40	## Environments
+    41	
+    42	| | Local | Staging | Production |
+    43	|---|---|---|---|
+    44	| Purpose | Development | Try releases and migrations; load test; restore drill | Real incidents |
+    45	| App | `next dev` | 0.25 vCPU, 0.5 GB, 1 task | 0.5 vCPU, 1 GB, 1 to 2 tasks (CPU target 60%) |
+    46	| Database | PostgreSQL in Docker Compose | Own RDS, 7-day backups | Own RDS, 35-day backups, deletion protection |
+    47	| Email | Mail catcher | SES, allow-listed addresses only | SES |
+    48	| Scheduled job | Run by hand | Schedule off; turn on to test | Every 5 minutes |
+    49	| Data | Made up | Made up; never a production copy | Real |
+    50	| App access | Developer | Team test accounts | Invited users |
+    51	| AWS access | None | Admins | Admins |
+    52	
+    53	SES production access applies to the whole account and region, so the mailer needs an `EMAIL_ALLOWLIST` setting to stop staging emailing real people (part of T-06).
+    54	
+    55	For the load test (T-12), raise staging to the production size first.
+    56	
+    57	## CI/CD
+    58	
+    59	| Workflow | Trigger | Steps |
+    60	|---|---|---|
+    61	| `ci` | Pull request | Install, lint, type check, unit tests; integration tests on a fresh PostgreSQL with all migrations applied; schema-to-migration drift check; dependency audit; app build and image build; `terraform fmt`, `validate` and `plan` |
+    62	| `release-staging` | Merge to `main` | Build and push the ARM64 image (ARM runner); deploy to staging |
+    63	| `release-production` | Started by hand with a commit SHA | Check the SHA passed staging; deploy the same image to production |
+    64	
+    65	**Deploy steps** (both environments; one at a time per environment)
+    66	
+    67	1. Register a new revision of the `migrate` task definition with the new image. Run it and wait. Stop if the exit code is not 0.
+    68	2. Update the Express service image. Wait until the deployment succeeds.
+    69	3. Register a new revision of the `job` task definition with the new image.
+    70	4. Smoke test: `/api/health` returns 200, the sign-in page loads and an unauthenticated `/api/incidents` returns 401.
+    71	
+    72	**Merge rules:** all `ci` checks pass and one review. End-to-end tests are added to the checks once the e2e phase defines them.
+    73	
+    74	**Approval:** starting `release-production` is the approval. Required-reviewer gates on private repositories need GitHub Enterprise; branch protection and environment branch limits need a paid GitHub plan.
+    75	
+    76	**AWS sign-in:** GitHub OIDC, no stored keys.
+    77	
+    78	| Role | Used by | May |
+    79	|---|---|---|
+    80	| `ci-plan` | `ci` | Read resources and Terraform state |
+    81	| `deploy-staging` | `release-staging` | Push images; register and run tasks; update the staging service |
+    82	| `deploy-production` | `release-production` | The same for production, without image push |
+    83	
+    84	Trust policies name this repository. Deploy roles are tied to the GitHub environments `staging` and `production`, limited to `main`.
+    85	
+    86	## Terraform
+    87	
+    88	Terraform 1.17, AWS provider 6.75 or later 6.x. Pin both and commit the lock file.
+    89	
+    90	```text
+    91	infra/
+    92	  bootstrap/            state bucket (applied once, local state)
+    93	  shared/               VPC, subnets, ECR, GitHub OIDC provider, ci-plan role, budget alert
+    94	  modules/environment/  database, secrets, ECS cluster, Express service, roles, schedule, alarms
+    95	  envs/staging/
+    96	  envs/production/
+    97	  tasks/                task definition templates for migrate and job
+    98	```
+    99	
+    100	- **State:** S3 bucket with versioning, encryption and public access blocked; `use_lockfile = true` (DynamoDB locking is deprecated). One state per root: `shared`, `staging`, `production`.
+    101	- **Separation:** one folder per environment calling the same module, with its own state and variables. No workspaces.
+    102	- **Apply:** an admin applies from their machine from a saved plan, staging first. CI only plans, so no pipeline role can change infrastructure.
+    103	- **Image ownership:** the release workflow changes the service image; Terraform ignores it (`ignore_changes` on `primary_container[0].image`).
+    104	- **Job task definitions:** owned by the release workflow, rendered from `infra/tasks/` using Terraform outputs. The schedule names the `job` family without a revision, so it runs the latest.
+    105	- **Express service:** `aws_ecs_express_gateway_service` with `health_check_path = "/api/health"`, `cpu_architecture = "ARM64"`, both public subnets and explicit min and max task counts (the default maximum is 20). Add `depends_on` for its IAM policy attachments, or deletion can stick in `DRAINING`.
+    106	
+    107	```hcl
+    108	terraform {
+    109	  backend "s3" {
+    110	    bucket       = "<state-bucket>"
+    111	    key          = "production/terraform.tfstate"
+    112	    region       = "ap-south-1"
+    113	    encrypt      = true
+    114	    use_lockfile = true
+    115	  }
+    116	}
+    117	```
+    118	
+    119	### First-time setup
+    120	
+    121	| Step | Action | Task |
+    122	|---|---|---|
+    123	| 1 | Create the account; secure root with MFA; set up IAM Identity Center | T-07 |
+    124	| 2 | Verify the sending domain in SES (DKIM records); request production access | T-07 |
+    125	| 3 | Apply `bootstrap`, then `shared` | T-08 |
+    126	| 4 | Build and push a first image by hand | T-08 |
+    127	| 5 | Apply `staging`. Copy the service address from the output into `app_url` and apply again (sign-in and the `Origin` check need it) | T-08 |
+    128	| 6 | Run the one-off tasks: create the app database user, migrate, seed the first admin | T-08, T-09 |
+    129	| 7 | Set up the workflows; repeat steps 5 and 6 for `production` | T-09 |
+    130	| 8 | Add alarms and confirm the alert email subscription | T-10 |
+    131	
+    132	## Deployment
+    133	
+    134	- **Strategy:** canary, fixed by Express Mode. It shifts a small share of traffic first and rolls back automatically on its 5xx alarm.
+    135	- **Migrations:** run before the new code, forward only. Old and new code run side by side during a canary, so each migration must work with the previous release: add first, remove in a later release.
+    136	
+    137	**Rollback**
+    138	
+    139	| Situation | Steps |
+    140	|---|---|
+    141	| Deployment still in progress | `aws ecs list-service-deployments`, then `aws ecs stop-service-deployment --service-deployment-arn <arn> --stop-type ROLLBACK` |
+    142	| Bad release already live | Run the release workflow with the previous good SHA. It skips migrations when rolling back |
+    143	| Bad schema change | Fix forward with a new migration |
+    144	| Data damaged or lost | Restore, see Backup and recovery |
+    145	
+    146	## Secrets and access
+    147	
+    148	| Secret (per environment) | Read by |
+    149	|---|---|
+    150	| Database owner URL | `migrate` task only (migrations and creating the app user) |
+    151	| Database app-user URL (read and write rows, no schema changes) | App, job and the create-user run |
+    152	| Better Auth secret | App and job |
+    153	
+    154	- Stored in Secrets Manager and injected as environment variables. A changed secret takes effect on the next deployment.
+    155	- Terraform sets passwords and secrets with write-only arguments, so they never enter state. Rotate by raising the version number, applying and redeploying; for the app user, rerun the create-user task before redeploying. RDS-managed rotation is left off because running tasks would keep the old password.
+    156	- Plain settings (app address, team time zone, sender address, allow list) are ordinary environment variables.
+    157	- Separate task and execution roles per environment. The app's task role may only send from the verified SES identity.
+    158	- People sign in to AWS through IAM Identity Center with MFA; no IAM users or access keys. One or two admins.
+    159	- Sign-in rate limiting must take the client address from the entry the load balancer adds to `X-Forwarded-For`.
+    160	
+    161	## Monitoring
+    162	
+    163	Logs go to CloudWatch as structured JSON, kept 30 days in production and 7 in staging. Alarms are on production only and email the app's maintainers through SNS.
+    164	
+    165	| Alarm | Threshold | First action |
+    166	|---|---|---|
+    167	| App unreachable (Route 53 health check on `/api/health`; its alarm and SNS topic live in `us-east-1`) | Failing for 3 minutes | Check the service events and latest deployment |
+    168	| Server errors (log metric) | More than 5 in 5 minutes | Read the errors by request ID; roll back if a release caused them |
+    169	| Slow requests (log metric) | p95 above 2 s for 10 minutes | Check database load and task CPU |
+    170	| Task CPU or memory | Above 80% for 10 minutes | Raise the task size |
+    171	| Database CPU | Above 80% for 15 minutes | Check queries; consider `db.t4g.small` |
+    172	| Database free storage | Below 4 GB | Check growth; raise the autoscaling limit |
+    173	| Database connections | Above 60 | Check the pool (cap it at 10 per task) |
+    174	| Scheduled job | No successful run for 15 minutes | Read the job log |
+    175	| Unsent email (log metric from the job) | Any older than 15 minutes, 3 runs in a row | Check SES status and limits |
+    176	| SES reputation | Bounce above 5% or complaints above 0.1% | Stop and check recipient addresses |
+    177	| AWS spend | $80 actual, $100 forecast | Check Cost Explorer |
+    178	
+    179	`/api/health` does not query the database, so a short database fault does not restart healthy tasks.
+    180	
+    181	## Backup and recovery
+    182	
+    183	No NFR sets recovery targets. These are the defaults.
+    184	
+    185	| Item | Value |
+    186	|---|---|
+    187	| Method | RDS automated backups with point-in-time recovery; 35 days in production (the maximum) |
+    188	| Possible data loss | About 5 minutes (transaction logs are uploaded every 5 minutes) |
+    189	| Time to restore | Not measured; record it in the drill (T-11) |
+    190	| Deletion safety | Deletion protection on; a final snapshot is required on delete |
+    191	| Other region | No copy |
+    192	
+    193	**Restore:** restore to a new instance at the chosen time, check the data, update the database secrets to the new address, redeploy, then import the new instance into Terraform state and keep the old one until confirmed.
+    194	
+    195	Records stay in the live database indefinitely (NFR-08). Damage noticed after 35 days cannot be restored.
+    196	
+    197	## Cost
+    198	
+    199	Estimate per month (730 hours), on-demand Mumbai prices from the AWS price list, **before tax**.
+    200	
+    201	| Item | Basis | USD |
+    202	|---|---|---|
+    203	| Load balancer, shared | $0.0239/h, light traffic, 2 public IPs | 26 |
+    204	| Production database | `db.t4g.micro` $0.021/h + 20 GB at $0.131 | 18 |
+    205	| Production app | 0.5 vCPU, 1 GB ARM64, 1 task + public IP | 14 |
+    206	| Production scheduled job | About 90 s every 5 minutes | 3 |
+    207	| Staging database | As production | 18 |
+    208	| Staging app | 0.25 vCPU, 0.5 GB + public IP | 9 |
+    209	| Secrets, logs, alarms, health check, images, email | Low volume; approximate | 8 |
+    210	| **Total** | | **about 96** |
+    211	
+    212	- There is only about $4 of headroom. Tax, if AWS charges it on this account, takes the total over $100.
+    213	- To save up to $15, stop the staging database when unused (RDS restarts it after 7 days).
+    214	- A second always-on production task adds about $14; a standby database zone adds about $18.
+    215	
+    216	## NFR coverage
+    217	
+    218	| NFR | Met by |
+    219	|---|---|
+    220	| NFR-01 | Polling needs no extra infrastructure; about 3 requests a second at 30 users |
+    221	| NFR-02 | Mumbai region, sizes above, load test (T-12) |
+    222	| NFR-04 | Private databases; app-level session checks |
+    223	| NFR-05 | HTTPS only at the load balancer; TLS to the database; encrypted storage; secrets in Secrets Manager |
+    224	| NFR-07 | Dedicated account with its own network, database and sign-in |
+    225	| NFR-08 | Backups, deletion protection, no delete jobs |
+    226	
+    227	NFR-03 and NFR-06 are met in the app.
+    228	
+    229	## Risks and open questions
+    230	
+    231	| Risk | Effect | Response |
+    232	|---|---|---|
+    233	| One production task and one database zone | A task or zone failure causes an outage | Accepted for the budget; no availability target |
+    234	| Staging shares the load balancer and VPC | A change to shared parts can affect production | Change `shared` rarely; review its plan |
+    235	| Production systems also run in `ap-south-1` | A regional outage hits both (ADR-04) | Confirm where they run |
+    236	| Express Mode is fairly new | Some behaviour may differ from this plan | Prove the points below during T-08 |
+    237	
+    238	**To prove during T-08**
+    239	1. Supplying your own task security group keeps the load balancer's access to tasks.
+    240	2. Terraform can change other service settings without reverting the image.
+    241	3. The schedule accepts a task definition family without a revision.
+    242	4. The service address stays the same across updates.
+    243	
+    244	| # | Open question | Default until answered |
+    245	|---|---|---|
+    246	| 1 | Which domain sends email? (needed for T-07) | None; blocks real email |
+    247	| 2 | Who receives alarms and maintains the app? | The building team |
+    248	| 3 | Does the $100 include tax? | No |
+    249	| 4 | Is about 5 minutes of data loss acceptable, and is a second-region copy needed? | Yes; no copy |
+    250	| 5 | Any data residency rule? | Data stays in Mumbai |
+    251	| 6 | GitHub organisation and plan? | A plan that supports branch protection |
+    252
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\tasks.md
+
+TOOL RESULT:
+    1	# Project-level tasks
+    2	
+    3	Feature tasks are added in feature planning. See [plan.md](plan.md).
+    4	
+    5	## M1 Foundation
+    6	
+    7	- [ ] T-01 Set up the Next.js app, linting, tests and local PostgreSQL and mail catcher (covers ADR-01, ADR-02; depends on: none)
+    8	- [ ] T-02 Create the database schema, migrations and first-admin seed (covers REQ-01, NFR-08, ADR-02; depends on: T-01)
+    9	- [ ] T-03 Set up Better Auth and prove invite link, reset, deactivation and rate limiting (covers REQ-01, REQ-02, REQ-03, REQ-04, NFR-05, ADR-03; depends on: T-02)
+    10	- [ ] T-04 Build the domain service and API conventions: role checks, validation, errors, timeline, version conflicts (covers REQ-05, REQ-19, NFR-03, NFR-04, ADR-06, ADR-07; depends on: T-03)
+    11	- [ ] T-07 Create the separate AWS account, verify a sending domain and request SES production access (covers NFR-07, ADR-04, ADR-08; depends on: none)
+    12	- [ ] T-08 Define infrastructure as code: ECS Express Mode service, RDS with backups and deletion protection, secrets, HTTPS (covers NFR-05, NFR-07, NFR-08, ADR-04; depends on: T-07)
+    13	- [ ] T-09 Build the deploy pipeline, including database migrations (covers NFR-08, ADR-04; depends on: T-01, T-08)
+    14	- [ ] T-10 Add structured logging, the health check and basic alarms (covers ADR-04; depends on: T-08)
+    15	
+    16	## M2 and M3 Shared mechanisms
+    17	
+    18	- [ ] T-05 Build revision polling and the shared free-text component with the secrets warning (covers NFR-01, NFR-06, ADR-05; depends on: T-04)
+    19	- [ ] T-06 Build the email outbox, SES mailer and scheduled task (covers REQ-22, REQ-32, REQ-37, ADR-08; depends on: T-04, T-08)
+    20	
+    21	## M5 Finish
+    22	
+    23	- [ ] T-11 Restore a database backup as a drill and write down the steps (covers NFR-08; depends on: T-08)
+    24	- [ ] T-12 Load test with 100 accounts and 30 active users on one incident (covers NFR-01, NFR-02; depends on: T-05, T-09)
+    25
+
+TOOL CALL: Grep
+    pattern: (?i)playwright|cypress|e2e|end-to-end|vitest|jest|test tool
+    output_mode: content
+    path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs
+
+TOOL RESULT:
+    docs\sdd\design.md:100:| `destructive` fill / text | `#fee2e2` / `#7f1d1d` | `#3f1515` / `#fecaca` | Errors, deactivate |
+    docs\sdd\infra-plan.md:72:**Merge rules:** all `ci` checks pass and one review. End-to-end tests are added to the checks once the e2e phase defines them.
+    docs\sdd\layout.html:14:  --warning:#fef3c7;--warning-fg:#78350f;--destructive:#fee2e2;--destructive-fg:#7f1d1d;
+
+TOOL CALL: Glob
+    pattern: **/{package.json,playwright.config.*,cypress.config.*}
+
+TOOL RESULT:
+    No files found
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "question": "The project has no end-to-end test tool yet. Which should the E2E plan use?",
+        "header": "E2E tool",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Playwright (Recommended)",
+            "description": "Handles two signed-in users at once, needed for live updates and conflict warnings, plus phone viewports and Safari's engine."
+          },
+          {
+            "label": "Cypress",
+            "description": "Good debugging UI, but two users in one test is awkward."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "The project has no end-to-end test tool yet. Which should the E2E plan use?"="Playwright (Recommended)". You can now continue with these answers in mind.
+
+TOOL CALL: Write
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\testing\e2e-plan.md
+    content: # E2E test plan: production incident response
+    
+    Sources: [requirements.md](../requirements.md), [plan.md](../plan.md), [design.md](../design.md), [infra-plan.md](../infra-plan.md).
+    
+    ## Approach
+    
+    | Item | Choice |
+    |---|---|
+    | Tool | Playwright with TypeScript |
+    | Under test | A production build of the app (`next build`, `next start`) |
+    | Real | App, API, PostgreSQL, Better Auth, email outbox, scheduled job |
+    | Replaced | Amazon SES, by the mail catcher behind the mailer interface; emails and their links are read from it |
+    | Time | No waiting for real deadlines: tests back-date `majorSince` and due dates in the database. The team time zone is fixed in test configuration |
+    | Browsers | All scenarios on desktop Chromium; E2E-04, 05, 06 and 08 also on a phone viewport in WebKit |
+    | Several users | One browser context per user in the same test |
+    
+    ## Scenarios
+    
+    | ID | Covers | Journey | Steps | Expected result | Priority |
+    |---|---|---|---|---|---|
+    | E2E-01 | REQ-01, REQ-02 | Invite to first sign-in | Admin invites a member and a viewer; each opens the emailed link, sets a password and signs in; one link is opened again | Each account has its role; member lands on Incidents, viewer on Status; the used link is refused | Must |
+    | E2E-02 | REQ-02, REQ-03, NFR-05 | Lost password and failed sign-ins | Try a wrong password and an unknown email; reset by email; reuse the link; fail sign-in repeatedly | Same message for both failures; new password works; link works once; "Too many attempts" appears | Must |
+    | E2E-03 | REQ-04 | Access removed during a session | Member adds a note; admin deactivates them; member saves something, then tries to sign in | Save and sign-in are refused; the earlier note keeps their name | Must |
+    | E2E-04 | REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-19, NFR-06 | Declare and organise | Declare SEV3 with title and severity only; check the unfilled role; assign communications owner; change lead; raise to SEV1 | Declarer is first lead; unfilled role is called out until assigned; each change is on the timeline with who and when; free-text fields show the secrets warning | Must |
+    | E2E-05 | REQ-12, REQ-13, REQ-14, REQ-15, REQ-16, REQ-18, REQ-19 | Record the investigation | Save impact and understanding; add an attempted fix and change its outcome; add an action and move it to done; add a note and a link | All listed with author and time, on the timeline; the link opens | Must |
+    | E2E-06 | REQ-17, NFR-01 | Someone catches up and watches | Viewer opens a filled incident; member changes impact, an action and severity | Impact, understanding, roles and open actions with owners are visible without opening anything; changes appear within 30 seconds without reload | Must |
+    | E2E-07 | NFR-03 | Two people edit at once | Two members open the same incident and save different impact text, then different severities | Second saver is warned, sees the newer value and keeps their own; Save mine and Discard mine, Use mine and Keep theirs behave as designed | Must |
+    | E2E-08 | REQ-20, REQ-21, REQ-22, REQ-23 | Keep people informed | One viewer turns emails off; member posts an update; viewers open Status | Update listed with author and time; Status shows title, severity and latest update; subscriber gets one email with a working link; the other gets none | Must |
+    | E2E-09 | REQ-05, NFR-04 | Read-only and signed-out access | Viewer browses every screen, then calls each write API directly; a signed-out client calls the read APIs and pages | No edit controls; writes return 403 and nothing changes; signed-out requests get 401 or the sign-in page and no incident data | Must |
+    | E2E-10 | REQ-21, REQ-25, REQ-26, REQ-27, REQ-28, REQ-34, REQ-35 | Resolve and write up | Resolve a filled incident; edit the postmortem; export; search the list; reopen and resolve again | Time recorded and incident leaves the open list, shows resolved on Status; draft holds all facts and empty sections; export matches; written text survives reopening | Must |
+    | E2E-11 | REQ-29, REQ-30, REQ-31, REQ-32, REQ-33 | Follow through | Save a follow-up without owner or due date; add ones due today, yesterday and later; run the job twice; mark one done | Incomplete one refused; list marks overdue; one reminder on the due date and one the day after, none repeated; completion date and on-time share are correct | Must |
+    | E2E-12 | REQ-24 | Overdue major update | Back-date a SEV1 by 30 minutes; lead and communications owner visit other screens; post the update | Both see the prompt everywhere, others do not; it opens the composer; it clears after posting | Should |
+    | E2E-13 | REQ-36, REQ-37 | Practice run | Declare practice; post an update; resolve; add a follow-up due today; run the job; export | Practice badge on every screen and in the export; no status or follow-up email; button says no email | Should |
+    | E2E-14 | REQ-20, REQ-22 | Email service down | Make sending fail; post an update; restore sending; run the job | Update saves and shows; the email arrives once after the retry | Must |
+    | E2E-15 | NFR-01, NFR-03 | Connection lost or session ended | Type an update; go offline and submit; reconnect and retry. Repeat with the session expired | "Not updating" banner and Retry; typed text is kept, including through sign-in | Must |
+    
+    ## Test data
+    
+    - Start each run on a new database: apply all migrations and seed one admin.
+    - Each test creates its own users, incidents and recipient addresses with unique names, through a shared helper. Assert only on its own records, since Status and Follow-ups show everything.
+    - Sign in once per role and reuse the saved session, except in E2E-01 to 03.
+    - E2E-02 sends its own `X-Forwarded-For` address so rate limiting does not block other tests.
+    - E2E-11 and E2E-14 run alone, after the rest: the on-time share and a broken mail service affect everyone. E2E-11 also needs no other follow-ups, so it runs on a freshly reset database.
+    - Nothing is cleaned up per test (the app deletes nothing); the database is dropped after the run.
+    
+    ## Environment and CI
+    
+    | Where | When | Runs |
+    |---|---|---|
+    | Local | During development | Any scenario, against Docker Compose PostgreSQL and mail catcher |
+    | `ci` | Pull request | All scenarios; a failure blocks merge. Keep the trace and screenshots of failures |
+    | Staging | After `release-staging` | The deploy smoke test from [infra-plan.md](../infra-plan.md#cicd) |
+    | Staging, by hand | Before the first production release, and after sign-in, email or infrastructure changes | Checks below |
+    
+    Manual staging checks:
+    - Invite and status emails arrive through SES at an allow-listed address.
+    - The app is served over HTTPS and records survive a redeploy (NFR-05, NFR-08).
+    - A person who has not followed a practice incident states impact, understanding and owners within 2 minutes (REQ-17).
+    
+    CI retries a failed test once and reports it as flaky. A test that stays flaky gets fixed, not skipped.
+    
+    ## Entry and exit criteria
+    
+    | | Criteria |
+    |---|---|
+    | Entry | The feature's unit and integration tests pass, and the app builds and starts with all migrations applied |
+    | Exit (per milestone) | Every Must scenario for the delivered features passes; Should failures are recorded and accepted |
+    | Exit (first release) | All Must scenarios pass, the manual staging checks are done, and no open high-severity defect |
+    
+    | Milestone | Scenarios |
+    |---|---|
+    | M1 | E2E-01, 02, 03 |
+    | M2 | E2E-04, 05, 06, 07, 09, 15 |
+    | M3 | E2E-08, 12, 14; E2E-13 (status updates) |
+    | M4 | E2E-10, 11; rest of E2E-13 |
+    | M5 | Search and export steps of E2E-10 |
+    
+    E2E-09 and E2E-15 grow as later milestones add screens and write APIs.
+    
+    ## Not covered
+    
+    | ID | Why | Checked by |
+    |---|---|---|
+    | NFR-02 | Needs load, not a journey | Load test (T-12) |
+    | NFR-05 (password hashing) | Not visible to a user | Integration test on the stored record |
+    | NFR-07 | A property of the infrastructure | Terraform and account review (T-07, T-08) |
+    | NFR-08 (backups, no delete jobs) | Cannot be shown by a test run | Restore drill (T-11); code review |
+    
+    ## Open questions
+    
+    | # | Question | Default until answered |
+    |---|---|---|
+    | 1 | How many failed sign-ins trigger the limit? | Set in T-03; the test reads the same setting |
+    | 2 | Which browsers and phones does the team use? | Chromium and phone WebKit |
+    | 3 | Can a follow-up be given a past due date? | Unknown, so E2E-11 creates the past one in the database |
+    
+
+TOOL RESULT:
+    File created successfully at: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\testing\e2e-plan.md (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+    The E2E test plan is written to [e2e-plan.md](docs/sdd/testing/e2e-plan.md), using Playwright as you chose. I didn't use any agents.
+    
+    - **Scenarios:** there are 15. Every Must requirement has a scenario or a stated reason under "Not covered".
+    - **Defaults I chose:**
+      - All scenarios run on every pull request in desktop Chromium, with a few repeated on a phone-sized WebKit screen.
+      - A mail catcher stands in for Amazon SES, and tests back-date records instead of waiting for deadlines.
+    - **Manual checks:** real email delivery, HTTPS, data surviving a redeploy and the 2-minute catch-up are checked by hand on staging.
+    - **CI:** [infra-plan.md](docs/sdd/infra-plan.md) already says E2E tests join the merge checks once defined, so the `ci` workflow needs that job when it's built.
+    
+    **Open questions**, each with a default in the plan:
+    1. How many failed sign-ins trigger rate limiting?
+    2. Which browsers and phones does the team use?
+    3. Can a follow-up be given a past due date?
+    
+    The next phase is `/sdd-fde-workflow scaffolding`.
+    
+    Would you like to share this test plan with others through Coditas Share? That connector needs to be authorized in your claude.ai connector settings before I can use it.

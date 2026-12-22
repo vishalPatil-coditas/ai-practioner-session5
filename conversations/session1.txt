@@ -1,0 +1,1625 @@
+================================================================================
+Session 1: sdd-fde-workflow project skill
+Session ID: 4211caa3-ba61-4e18-929b-4254a690fc50
+Started: 22 Dec 2026, 3:03:00 pm IST
+Last activity: 22 Dec 2026, 3:23:16 pm IST
+================================================================================
+
+USER:
+    <pasted_content id="05e3">
+    I'm starting a new assignment using FDE and spec-driven development. Before working on the actual problem, I want a reusable skill for this workflow.
+    
+    Create a project skill called sdd-fde-workflow in .claude/skills/. Keep SKILL.md short. Put each phase's instructions in a separate file and only load the one needed.
+    
+    I should be able to run it like: /sdd-fde-workflow <phase>
+    If I don't give a phase, tell me which docs exist and what's next.
+    
+    Phases and what each one creates (keep all docs in docs/sdd/):
+    1. problem-discovery – problem-statement.md
+    2. requirements – requirements.md
+    3. architecture – plan.md, tasks.md, architecture-decisions.md
+    4. global-design – design.md and a layout.html I can open in the browser
+    5. infrastructure – infra-plan.md (CI/CD, Terraform, environments, deployment, monitoring). Just the plan, don't create anything.
+    6. e2e-testing – testing/e2e-plan.md
+    7. scaffolding – basic project structure, no business logic
+    8. feature-planning – first list all features and check with me. Then, in the same session, create plan.md, spec.md, design.md, test-cases.md and tasks.md for each feature under features/<feature-name>/
+    9. implementation (optional) – build features one by one, write real tests, review the code
+    10. final-validation – check that requirements are covered, and review architecture, testing, risks and whether it's ready to deliver
+    
+    Also add reviewers for UX, security, QA and code. Run them only when I ask, like /sdd-fde-workflow review security. Use a separate subagent if I ask for one.
+    
+    Rules:
+    - Read the existing docs before starting any phase.
+    - Check before overwriting any file.
+    - If a business requirement is unclear, ask me. Don't guess.
+    - When you need to ask me something, give 2–4 options and mark the one you recommend, with a one-line reason. I can still type my own answer.
+    - Give requirements, features, tasks and test cases simple IDs so I can trace one to another.
+    - Use the tech stack already in the project. If there isn't one, ask.
+    - After each phase, give a short summary and any open questions, then stop. Don't move to the next phase on your own.
+    - Keep docs short and useful.
+    
+    When done, check that every file SKILL.md points to exists and every phase can be run. Don't start the actual assignment yet.
+    </pasted_content id="05e3">
+
+CLAUDE:
+    I'll check what's already in the project first.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practioner-session5" && ls -la && find . -path ./node_modules -prune -o -type f -print | grep -v '/.git/' | head -100; echo "--- parent"; ls -la ..; echo "--- user skills"; ls ~/.claude/skills ~/.claude/agents 2>/dev/null; ls ~/.claude/projects/c--Gen-AI-ai-practioner-sessions-ai-practioner-session5/memory 2>/dev/null
+    description: List project files, sibling folders and existing user skills
+
+TOOL RESULT:
+    total 4
+    drwxr-xr-x 1 <user> 197121 0 Dec 22 14:40 .
+    drwxr-xr-x 1 <user> 197121 0 Dec 22 14:40 ..
+    --- parent
+    total 44
+    drwxr-xr-x 1 <user> 197121     0 Dec 22 14:40 .
+    drwxr-xr-x 1 <user> 197121     0 Dec 21 10:23 ..
+    drwxr-xr-x 1 <user> 197121     0 Dec 17 17:49 ai-practioner-final
+    drwxr-xr-x 1 <user> 197121     0 Dec 22 14:40 ai-practioner-session5
+    drwxr-xr-x 1 <user> 197121     0 Dec 16 07:08 ai-practitioner-project
+    -rw-r--r-- 1 <user> 197121 24670 Dec  8 15:59 conversation.txt
+    --- user skills
+    /c/Users/<user>/.claude/skills:
+    branch-coverage
+    synced
+
+CLAUDE:
+    The project is empty, so there's nothing to clash with. I'll write the entry point first, then one file per phase and reviewer.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practioner-session5"
+    S=.claude/skills/sdd-fde-workflow
+    mkdir -p $S/phases $S/reviewers
+    
+    cat > $S/SKILL.md <<'EOF'
+    ---
+    name: sdd-fde-workflow
+    description: Spec-driven development workflow for forward-deployed engineering (FDE) work. Runs one phase at a time, from problem discovery to final validation, plus on-demand UX, security, QA and code reviews. Docs live in docs/sdd/.
+    argument-hint: "[phase | review <ux|security|qa|code>] [extra context]"
+    disable-model-invocation: true
+    ---
+    
+    # SDD + FDE workflow
+    
+    Arguments: `$ARGUMENTS`
+    
+    ## Route
+    
+    The first word picks **one** file. Read that file and follow it. Do not read the others.
+    
+    | # | Phase | Instructions | Creates (in `docs/sdd/` unless noted) |
+    |---|---|---|---|
+    | – | *(no argument)* | [status.md](status.md) | nothing; reports progress and the next step |
+    | 1 | `problem-discovery` | [phases/problem-discovery.md](phases/problem-discovery.md) | `problem-statement.md` |
+    | 2 | `requirements` | [phases/requirements.md](phases/requirements.md) | `requirements.md` |
+    | 3 | `architecture` | [phases/architecture.md](phases/architecture.md) | `plan.md`, `tasks.md`, `architecture-decisions.md` |
+    | 4 | `global-design` | [phases/global-design.md](phases/global-design.md) | `design.md`, `layout.html` |
+    | 5 | `infrastructure` | [phases/infrastructure.md](phases/infrastructure.md) | `infra-plan.md` |
+    | 6 | `e2e-testing` | [phases/e2e-testing.md](phases/e2e-testing.md) | `testing/e2e-plan.md` |
+    | 7 | `scaffolding` | [phases/scaffolding.md](phases/scaffolding.md) | project skeleton in the repo root |
+    | 8 | `feature-planning` | [phases/feature-planning.md](phases/feature-planning.md) | five docs in `features/<feature-name>/` |
+    | 9 | `implementation` *(optional)* | [phases/implementation.md](phases/implementation.md) | code and tests in the repo |
+    | 10 | `final-validation` | [phases/final-validation.md](phases/final-validation.md) | `final-validation.md` |
+    | – | `review ux` | [reviewers/ux.md](reviewers/ux.md) | nothing; findings in chat |
+    | – | `review security` | [reviewers/security.md](reviewers/security.md) | nothing; findings in chat |
+    | – | `review qa` | [reviewers/qa.md](reviewers/qa.md) | nothing; findings in chat |
+    | – | `review code` | [reviewers/code.md](reviewers/code.md) | nothing; findings in chat |
+    
+    - A phase number works in place of its name. Text after the phase is extra context, such as a path to a brief or a feature name.
+    - `review` with no type: ask which one. Anything else unrecognised: list the valid options and stop.
+    
+    ## Rules for every phase
+    
+    1. **Read first.** Read the existing docs in `docs/sdd/` that the phase lists under "Needs". If one is missing, say so and ask whether to run that phase first (recommended) or go on without it.
+    2. **Never overwrite silently.** If an output file exists, read it, then ask: update it in place (recommended), replace it, or leave it. If an earlier doc turns out to be wrong, say so and ask before changing it.
+    3. **Don't guess business requirements.** If one is unclear, ask. If the user can't answer yet, record it under "Open questions" in the doc. Choose sensible defaults for minor technical details and mention them.
+    4. **How to ask.** Use the AskUserQuestion tool with 2–4 options. Put the recommended one first, labelled "(Recommended)", with a one-line reason. The user can always type their own answer. If the tool isn't available, ask the same way in chat and wait.
+    5. **Tech stack.** Use what the project already has (manifests, lockfiles, source, `plan.md`). If there is none, ask.
+    6. **IDs.** Use the scheme below. Never renumber or reuse an ID. Every item names the IDs it covers.
+    7. **Keep docs short.** Prefer tables and bullets. Leave out sections that have nothing to say. Link to another doc instead of repeating it.
+    8. **Stop at the end.** Finish with a short summary, the files written, any open questions and the command for the next phase. Do not start that phase.
+    
+    | Item | ID | Points back to |
+    |---|---|---|
+    | Requirement / non-functional requirement | `REQ-01` / `NFR-01` | a goal in the problem statement |
+    | Architecture decision | `ADR-01` | `REQ` / `NFR` |
+    | Project-level task | `T-01` | `REQ` / `NFR` / `ADR` |
+    | End-to-end scenario | `E2E-01` | `REQ` / `NFR` |
+    | Feature | `F01` | `REQ` / `NFR` |
+    | Feature task / test case | `F01-T01` / `F01-TC01` | `REQ` / `NFR` |
+    
+    ## Rules for reviews
+    
+    - Run a reviewer only when the user asks for it. The one exception is `implementation`, which uses the code checklist as part of the phase.
+    - Review what the user names. Otherwise review the code if there is any, or the docs if there isn't.
+    - Report only; fix nothing until asked. List findings most severe first: severity (high / medium / low), location, the problem, the suggested fix, and related IDs. Say what was not checked. If there are no findings, say so.
+    - Run in this session by default. If the user asks for a subagent, start one with the Agent tool (`model: sonnet` unless told otherwise). Give it the path to the reviewer file, the target, the relevant docs and these review rules, but not your own opinion of the work. Then relay its findings.
+    EOF
+    
+    cat > $S/status.md <<'EOF'
+    # Status
+    
+    Read-only. Create and change nothing.
+    
+    1. List the files under `docs/sdd/`, and check the repo root for a project manifest or source folder.
+    2. Judge each phase. Look inside a doc only where the table needs it.
+    
+    | Phase | Done when |
+    |---|---|
+    | 1–6 | every file the phase creates exists |
+    | 7 `scaffolding` | the repo root has a manifest and a source folder |
+    | 8 `feature-planning` | at least one folder in `features/`, and each has all five docs |
+    | 9 `implementation` (optional) | every box in each feature's `tasks.md` is ticked |
+    | 10 `final-validation` | `final-validation.md` exists |
+    
+    3. Reply with:
+       - a table of phase, state (done / partial / not started) and existing docs; for partial, name what is missing
+       - open questions still listed in the docs, if any
+       - **Next:** the first phase that isn't done, as a command to copy. After phase 8, offer both `implementation` (optional) and `final-validation`.
+    
+    A file existing doesn't prove it is finished. If a doc is empty or a stub, mark the phase partial.
+    EOF
+    
+    cat > $S/phases/problem-discovery.md <<'EOF'
+    # 1. Problem discovery
+    
+    **Goal:** understand the customer's problem before discussing any solution.
+    **Needs:** the brief, given as text or a file path. If there is none, ask for it.
+    **Creates:** `docs/sdd/problem-statement.md`
+    
+    ## Steps
+    
+    1. Read the brief and anything it points to.
+    2. Work out what is stated, what is implied and what is missing. Look hardest at: who has the problem, how they work today, what it costs them, what success looks like, and what can't change.
+    3. Ask about the gaps that would change the outcome. Group related questions and skip the trivial ones.
+    4. If the brief prescribes a solution, record it as a constraint or preference and still write down the problem behind it.
+    5. Write the doc.
+    
+    ## Document outline
+    
+    - **Problem:** two or three sentences, with no solution in them
+    - **Users and stakeholders:** who, what they need, who decides
+    - **Current workflow:** how it is done today and where it hurts
+    - **Goals:** `G1`, `G2`…, each with a measure of success
+    - **In scope / out of scope**
+    - **Constraints:** time, budget, systems, data, compliance
+    - **Assumptions:** only ones the user has confirmed
+    - **Risks**
+    - **Open questions**
+    
+    **Done when:** someone new could explain who has the problem, why it matters and how we'll know it's solved.
+    EOF
+    
+    cat > $S/phases/requirements.md <<'EOF'
+    # 2. Requirements
+    
+    **Goal:** turn the problem into requirements that can be tested.
+    **Needs:** `problem-statement.md`
+    **Creates:** `docs/sdd/requirements.md`
+    
+    ## Steps
+    
+    1. Derive requirements from the goals. Each one links to a goal; if it can't, ask whether it belongs.
+    2. Write each as one observable behaviour. Split anything joined by "and".
+    3. Give each a priority (Must / Should / Could) and acceptance criteria that someone could pass or fail.
+    4. Add non-functional requirements only where they matter here: performance, security, privacy, accessibility, availability, cost. Use numbers the user has given or confirmed.
+    5. Ask about vague words ("fast", "secure", "easy"), conflicting requirements, and unclear roles, limits or edge cases.
+    
+    ## Document outline
+    
+    - **Functional requirements**
+    
+      | ID | Requirement | Goal | Priority | Acceptance criteria |
+      |---|---|---|---|---|
+      | REQ-01 | … | G1 | Must | Given … when … then … |
+    
+    - **Non-functional requirements:** same table, with `NFR-01` and a measurable target
+    - **Business rules and data:** only what the requirements rely on
+    - **Out of scope**
+    - **Open questions:** with the IDs they affect
+    
+    **Done when:** every goal has at least one requirement, and every Must has testable criteria.
+    EOF
+    
+    cat > $S/phases/architecture.md <<'EOF'
+    # 3. Architecture
+    
+    **Goal:** choose the simplest design that meets the requirements, and record why.
+    **Needs:** `problem-statement.md`, `requirements.md`
+    **Creates:** `docs/sdd/plan.md`, `docs/sdd/tasks.md`, `docs/sdd/architecture-decisions.md`
+    
+    ## Steps
+    
+    1. Find the existing tech stack. If there is none, ask. Offer 2–4 full stacks that suit the requirements, not one question per library.
+    2. Ask about any other choice that is costly to reverse, such as hosting model, data store or auth provider.
+    3. Design components, data and interfaces. Add a component only if a requirement needs it.
+    4. Write the three docs.
+    
+    ## Document outlines
+    
+    **plan.md**
+    - **Tech stack:** the choice for each layer, with versions where they matter
+    - **Overview:** a small Mermaid diagram and one line per component
+    - **Data model:** main entities and relationships
+    - **Interfaces:** main APIs, events and external systems
+    - **Cross-cutting:** auth, errors, logging, configuration
+    - **Requirement coverage:** each `REQ` and `NFR`, and the component that meets it
+    - **Delivery order:** milestones
+    - **Risks and open questions**
+    
+    **architecture-decisions.md**: one short entry per real decision
+    - `ADR-01`: title, status, covers (IDs), context, decision, options rejected and why, consequences
+    
+    **tasks.md**: project-level work only; feature tasks come in phase 8
+    - `- [ ] T-01 <task> (covers NFR-01, ADR-02; depends on: none)`
+    
+    **Done when:** every `REQ` and `NFR` maps to a component, or is listed as a gap.
+    EOF
+    
+    cat > $S/phases/global-design.md <<'EOF'
+    # 4. Global design
+    
+    **Goal:** set the look, layout and interaction rules that all features share.
+    **Needs:** `requirements.md`, `plan.md`
+    **Creates:** `docs/sdd/design.md`, `docs/sdd/layout.html`
+    
+    ## Steps
+    
+    1. Look for an existing brand, design system or component library and use it. If there is none, ask for a direction.
+    2. List the screens the requirements call for, and how users move between them.
+    3. Write `design.md`, then build `layout.html` from it.
+    4. Check that `layout.html` renders and its navigation works. If no browser is available, say it wasn't checked visually.
+    
+    If the product has no UI, say so and ask whether to skip this phase or cover the API or CLI conventions instead.
+    
+    ## design.md outline
+    
+    - **Principles:** three at most
+    - **Screens:** name, purpose, IDs covered
+    - **Navigation:** the main flows
+    - **Tokens:** colour, type, spacing
+    - **Shared components:** with their states
+    - **Patterns:** loading, empty, error, success, forms, confirmations
+    - **Responsive and accessibility:** breakpoints, contrast, keyboard, focus
+    - **Open questions**
+    
+    ## layout.html rules
+    
+    - One self-contained file that opens with a double-click: inline CSS and JS, no build step, no CDN.
+    - Shows the app shell and the main screens, using the tokens as CSS variables.
+    - Works at phone and desktop widths, with semantic HTML and visible focus.
+    - Uses sample data that is clearly fake. It is a mock-up, not production code.
+    
+    **Done when:** every user-facing requirement has a screen, and the two files agree.
+    EOF
+    
+    cat > $S/phases/infrastructure.md <<'EOF'
+    # 5. Infrastructure
+    
+    **Goal:** plan how the system will be built, deployed and run.
+    **Needs:** `requirements.md` (NFRs above all), `plan.md`, `architecture-decisions.md`
+    **Creates:** `docs/sdd/infra-plan.md`
+    
+    **Plan only.** Don't write Terraform, pipeline files or Dockerfiles. Don't run cloud or infrastructure commands. Short illustrative snippets inside the doc are fine.
+    
+    ## Steps
+    
+    1. Use the hosting and CI tools the project already has. If they aren't settled, ask about cloud provider, CI/CD tool, environments and budget.
+    2. Size the plan to the project. A small app doesn't need a multi-region cluster.
+    3. Write the doc.
+    
+    ## Document outline
+    
+    - **Overview:** where each component from `plan.md` runs
+    - **Environments:** purpose, differences, who can access each
+    - **CI/CD:** stages, checks that block a merge, approvals
+    - **Terraform:** modules, state storage and locking, how environments are separated
+    - **Deployment:** strategy, database migrations, rollback steps
+    - **Secrets and access:** where secrets live, least privilege
+    - **Monitoring:** logs, metrics, alerts with thresholds, who responds
+    - **Backup and recovery:** targets, if an NFR asks for them
+    - **Cost:** a rough estimate with its basis, or "not estimated"
+    - **NFR coverage:** each relevant `NFR` and what meets it
+    - **Risks and open questions**
+    
+    **Done when:** an engineer could build it from the doc without asking what was meant.
+    EOF
+    
+    cat > $S/phases/e2e-testing.md <<'EOF'
+    # 6. E2E testing
+    
+    **Goal:** plan the end-to-end checks that prove the product works for its users.
+    **Needs:** `requirements.md`, `plan.md`; also `design.md` and `infra-plan.md` if they exist
+    **Creates:** `docs/sdd/testing/e2e-plan.md`
+    
+    This is a plan. Write no test code here.
+    
+    ## Steps
+    
+    1. List the critical user journeys, taking Must requirements first.
+    2. Write a few scenarios that cross the whole system. Leave single-feature detail to the test cases in phase 8.
+    3. Include the failures that matter most, such as lost access, bad input or an external service being down.
+    4. Use the project's existing E2E tool. If there is none, ask.
+    
+    ## Document outline
+    
+    - **Approach:** tool, what is real and what is mocked, browsers or devices
+    - **Scenarios**
+    
+      | ID | Covers | Journey | Steps | Expected result | Priority |
+      |---|---|---|---|---|---|
+      | E2E-01 | REQ-01, REQ-03 | … | … | … | Must |
+    
+    - **Test data:** how it is created and cleaned up
+    - **Environment and CI:** where and when the tests run
+    - **Entry and exit criteria**
+    - **Not covered:** requirements with no scenario, and why
+    - **Open questions**
+    
+    **Done when:** every Must requirement has a scenario or a reason under "Not covered".
+    EOF
+    
+    cat > $S/phases/scaffolding.md <<'EOF'
+    # 7. Scaffolding
+    
+    **Goal:** a clean project skeleton that installs, runs and passes its checks.
+    **Needs:** `plan.md`, `tasks.md`; also `design.md`, `infra-plan.md` and `testing/e2e-plan.md` if they exist
+    **Creates:** the project structure in the repo root
+    
+    ## Steps
+    
+    1. Confirm the tech stack from `plan.md` and any existing files. If they disagree, ask.
+    2. Show the planned folder tree with one line per folder, and list any existing files it would touch. Ask before changing those.
+    3. Create the skeleton, using the stack's standard layout and official generator where that is simplest. Make sure a generator can't overwrite existing files.
+    4. Install dependencies, then run the build, lint, test and start commands. Fix what fails.
+    5. Tick off the finished items in `docs/sdd/tasks.md`.
+    
+    ## Include
+    
+    - Manifest, lockfile, source and test folders
+    - Lint, format and test setup, with one smoke test
+    - An entry point that starts, such as a blank page or health check
+    - `.gitignore`, `.env.example` with no real values, and a short `README.md` with the commands
+    
+    ## Leave out
+    
+    - Business logic, domain models, feature endpoints and feature screens
+    - Terraform, pipelines and deployment files, unless the user asks
+    - Empty folders and libraries kept "for later"
+    - `git init` and commits, unless the user asks
+    
+    **Done when:** the commands in the README have been run. Report the actual result of each.
+    EOF
+    
+    cat > $S/phases/feature-planning.md <<'EOF'
+    # 8. Feature planning
+    
+    **Goal:** split the product into features and plan each one well enough to build.
+    **Needs:** `requirements.md`, `plan.md`, `architecture-decisions.md`; also `design.md`, `testing/e2e-plan.md` and the scaffolded code if they exist
+    **Creates:** `docs/sdd/features/<feature-name>/` with `spec.md`, `design.md`, `plan.md`, `test-cases.md` and `tasks.md`
+    
+    ## Step A: agree the feature list
+    
+    Write no files yet. Show every feature in one table:
+    
+    | ID | Feature | Folder name | What the user gets | Covers | Depends on |
+    |---|---|---|---|---|---|
+    | F01 | … | `kebab-case` | … | REQ-01, REQ-02 | – |
+    
+    - Order the features so each can be built after the ones it depends on.
+    - List any `REQ` or `NFR` that no feature covers.
+    - If feature folders already exist, keep their IDs and mark them as planned.
+    
+    Then ask the user to approve the list or change it. Repeat until they approve.
+    
+    ## Step B: write the docs
+    
+    After approval, continue in the same session without being asked again. Plan **every** approved feature, one at a time, in this order. Pause only for an unclear business requirement or an existing file.
+    
+    1. **spec.md**, what it does: title with feature ID, IDs covered, behaviour, acceptance criteria, business rules, errors and edge cases, out of scope, open questions
+    2. **design.md**, how it looks and fits together: screens and states, API and data changes, validation. Link to the global design and note only the differences.
+    3. **plan.md**, how to build it: approach, files or modules affected, dependencies, order, risks
+    4. **test-cases.md**
+    
+       | ID | Covers | Type | Given / when | Expected |
+       |---|---|---|---|---|
+       | F01-TC01 | REQ-01 | unit | … | … |
+    
+       Include success, failure and boundary cases. Link related `E2E` IDs.
+    5. **tasks.md**: small tasks in build order, each with its tests
+       - `- [ ] F01-T01 <task> (covers REQ-01; tests F01-TC01, F01-TC02)`
+    
+    **Done when:** every approved feature has all five docs, every acceptance criterion has a test case, and every test case belongs to a task. Report the number of features, tasks and test cases, plus any uncovered requirements.
+    EOF
+    
+    cat > $S/phases/implementation.md <<'EOF'
+    # 9. Implementation (optional)
+    
+    **Goal:** build the planned features one by one, with real tests.
+    **Needs:** the feature's five docs, `plan.md`, `architecture-decisions.md`, `design.md` if there is a UI, and a scaffolded project
+    **Creates:** code and tests in the repo
+    
+    ## Choose what to build
+    
+    - If the user named a feature (ID or folder name), build that one.
+    - Otherwise find the features with unticked tasks. If there is more than one, ask: only the next one in dependency order (recommended, easier to review) or all that remain, in order.
+    
+    ## For each feature
+    
+    Finish one before starting the next.
+    
+    1. Read its docs and the code it touches. Settle any open question that affects behaviour.
+    2. Work through `tasks.md` in order. Follow the code style already there and add nothing the spec doesn't ask for.
+    3. Write real tests for each task. They exercise the real code, assert on behaviour and carry the test case ID in the name. Mock only external systems. Never weaken or skip a test to make it pass.
+    4. Run the new tests, then the full suite, lint and build.
+    5. Review the change against [../reviewers/code.md](../reviewers/code.md) in this session. Fix high and medium findings, rerun the tests, and list what is left.
+    6. Tick a task only when its code is written and its tests pass.
+    
+    If the spec turns out to be wrong or incomplete, stop and ask. Don't let the code and the docs drift apart.
+    
+    Don't commit, push or deploy unless the user asks.
+    
+    **Done when:** the chosen features' tasks are ticked and the full suite passes. Report the commands run and their real results, including failures.
+    EOF
+    
+    cat > $S/phases/final-validation.md <<'EOF'
+    # 10. Final validation
+    
+    **Goal:** an honest answer to "is this ready to deliver?"
+    **Needs:** everything in `docs/sdd/`, plus the code and tests if they exist
+    **Creates:** `docs/sdd/final-validation.md`
+    
+    Check and report only. Don't fix anything in this phase.
+    
+    ## Steps
+    
+    1. **Requirement coverage.** Trace each `REQ` and `NFR` through feature, task, test case and code. Flag gaps, and flag IDs that are used but never defined.
+    2. **Architecture.** Compare the code with `plan.md` and the ADRs. List where they differ. With no code, check that the docs agree with each other.
+    3. **Testing.** Run the full suite and record the real result. Compare the tests with the test cases and the E2E plan. Anything not run counts as not verified.
+    4. **Risks.** Gather open risks, open questions, unticked tasks and known defects. Give each an impact and a next action.
+    5. **Readiness.** Give one verdict:
+       - **Ready:** all Must requirements built and verified, no high risk open
+       - **Ready with conditions:** list the conditions
+       - **Not ready:** list the blockers
+    
+       If `implementation` was skipped, judge whether the specs are ready to hand over, and say that no software was validated.
+    
+    ## Document outline
+    
+    - **Verdict:** with the reason in two or three sentences
+    - **Coverage**
+    
+      | Requirement | Priority | Feature | Tests | Status |
+      |---|---|---|---|---|
+      | REQ-01 | Must | F01 | F01-TC01, E2E-01 | verified / built, not tested / planned / missing |
+    
+    - **Architecture findings**
+    - **Test results:** commands, counts, failures
+    - **Risks and open questions**
+    - **Before delivery:** a short ordered list
+    
+    **Done when:** every requirement has a status backed by evidence. This is the last phase, so end with the verdict and the items to fix, not a next command.
+    EOF
+    
+    cat > $S/reviewers/ux.md <<'EOF'
+    # UX reviewer
+    
+    **Read:** `requirements.md`, `design.md`, `layout.html`, the feature's `design.md`, and the UI code if there is any. Use the running app or `layout.html` in a browser when possible.
+    
+    Check:
+    
+    - **Tasks:** can each user finish their main job without help, and in few steps?
+    - **Clarity:** plain labels, one obvious main action, clear place in the app
+    - **States:** loading, empty, error, success, no permission
+    - **Errors:** prevented where possible; messages say what happened and what to do; input is kept
+    - **Risky actions:** confirmed or reversible
+    - **Accessibility (WCAG 2.2 AA):** keyboard use, focus, contrast, labels, headings, screen reader names, target size
+    - **Responsive:** usable at phone width with no sideways scrolling
+    - **Consistency:** follows the shared tokens, components and patterns
+    
+    Describe each finding by its effect on the user. Separate real problems from matters of taste. Say whether you saw the UI rendered or only read the code.
+    EOF
+    
+    cat > $S/reviewers/security.md <<'EOF'
+    # Security reviewer
+    
+    **Read:** `requirements.md` (NFRs), `plan.md`, `architecture-decisions.md`, `infra-plan.md`, and the code, dependencies and configuration if there are any.
+    
+    Start with what is worth protecting, who might attack it, and where untrusted data comes in. Then check:
+    
+    - **Access:** authentication, sessions, and authorization on every server-side operation, including access to other users' records
+    - **Input:** injection, XSS, CSRF, SSRF, path traversal, unsafe uploads or deserialization
+    - **Data:** what is collected, encryption in transit and at rest, retention, personal data in logs
+    - **Secrets:** none in code, history, client bundles or logs; can be rotated
+    - **Dependencies:** known vulnerabilities, using the stack's audit tool if available
+    - **Configuration:** CORS, headers, debug mode, default credentials, error detail shown to users
+    - **Abuse:** rate limits, expensive operations, audit trail
+    - **Infrastructure:** least privilege, public exposure, pipeline permissions
+    - **AI features, if any:** prompt injection, tool permissions, data sent to the model, unchecked output
+    
+    For each finding, give a realistic attack and its impact. Mark it confirmed or suspected. Never print a secret's value; give its location. Run no active tests against live systems.
+    EOF
+    
+    cat > $S/reviewers/qa.md <<'EOF'
+    # QA reviewer
+    
+    **Read:** `requirements.md`, `testing/e2e-plan.md`, each feature's `spec.md` and `test-cases.md`, and the tests if there are any.
+    
+    Check:
+    
+    - **Traceability:** every `REQ` and `NFR` has a test, and every test case points to a real ID
+    - **Testability:** acceptance criteria can clearly pass or fail
+    - **Cases:** failure paths, boundaries, empty and large input, permissions, repeated or concurrent actions, external services failing
+    - **Test quality:** tests assert on behaviour, would fail if the code broke, and don't mock the thing being tested
+    - **Reliability:** no order dependence, fixed sleeps, shared state or live services
+    - **Level:** the right mix of unit, integration and E2E
+    - **Match:** planned test cases exist in code, and skipped tests have a reason
+    
+    Run the suite if it exists and report the real result. For each gap, name the bug that could slip through and suggest a test case, with the next free ID.
+    EOF
+    
+    cat > $S/reviewers/code.md <<'EOF'
+    # Code reviewer
+    
+    **Read:** the changed code and its surroundings, the feature's `spec.md` and `plan.md`, and `architecture-decisions.md`. If there is no code, say so and stop.
+    
+    Check, in this order:
+    
+    1. **Correct:** does what the spec says, including edge cases, errors, concurrency and resource cleanup
+    2. **Complete:** no missing criteria, leftover stubs or TODOs, or behaviour nobody asked for
+    3. **Safe:** input checked at the edges, no swallowed errors, no obvious security hole (`review security` goes deeper)
+    4. **Fits:** follows the ADRs, module boundaries and existing conventions
+    5. **Simple:** clear names, no needless abstraction, duplication or dead code
+    6. **Efficient:** no obvious waste such as N+1 queries or unbounded loads
+    7. **Tested:** meaningful tests for the new behaviour
+    
+    Confirm each finding by reading the code path. Give the file and line, and the input or state that causes the failure. Leave out style points a formatter would handle.
+    EOF
+    wc -l $S/SKILL.md $S/*/*.md $S/status.md
+    description: Create the skill's entry file, phase files and reviewer files
+
+TOOL RESULT:
+    62 .claude/skills/sdd-fde-workflow/SKILL.md
+       32 .claude/skills/sdd-fde-workflow/phases/architecture.md
+       31 .claude/skills/sdd-fde-workflow/phases/e2e-testing.md
+       38 .claude/skills/sdd-fde-workflow/phases/feature-planning.md
+       36 .claude/skills/sdd-fde-workflow/phases/final-validation.md
+       34 .claude/skills/sdd-fde-workflow/phases/global-design.md
+       27 .claude/skills/sdd-fde-workflow/phases/implementation.md
+       29 .claude/skills/sdd-fde-workflow/phases/infrastructure.md
+       27 .claude/skills/sdd-fde-workflow/phases/problem-discovery.md
+       28 .claude/skills/sdd-fde-workflow/phases/requirements.md
+       29 .claude/skills/sdd-fde-workflow/phases/scaffolding.md
+       15 .claude/skills/sdd-fde-workflow/reviewers/code.md
+       15 .claude/skills/sdd-fde-workflow/reviewers/qa.md
+       17 .claude/skills/sdd-fde-workflow/reviewers/security.md
+       16 .claude/skills/sdd-fde-workflow/reviewers/ux.md
+       21 .claude/skills/sdd-fde-workflow/status.md
+      457 total
+
+CLAUDE (thinking):
+    I found four problems in the rules: rule 1 should cover all existing docs, goal IDs are missing from the ID table, "read one file" conflicts with the code checklist, and a project without a UI would stay stuck on phase 4 in the status view. I'm fixing those next.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow"
+    cat > "$TMPDIR/x" 2>/dev/null; python - <<'EOF'
+    import io
+    def sub(p, pairs):
+        s=io.open(p,encoding='utf-8').read()
+        for a,b in pairs:
+            assert s.count(a)==1,(p,a,s.count(a))
+            s=s.replace(a,b)
+        io.open(p,'w',encoding='utf-8',newline='\n').write(s)
+    sub('SKILL.md',[
+     ("Do not read the others.","Open another only if it tells you to."),
+     ('1. **Read first.** Read the existing docs in `docs/sdd/` that the phase lists under "Needs". If one is missing, say so',
+      '1. **Read first.** Read the existing docs in `docs/sdd/` before starting; under `features/`, only those the phase needs. If a doc listed under "Needs" is missing, say so'),
+     ("|---|---|---|\n| Requirement /","|---|---|---|\n| Goal | `G1` | – |\n| Requirement /"),
+    ])
+    sub('status.md',[
+     ("| 1–6 | every file the phase creates exists |","| 1–6 | every file the phase creates exists (`layout.html` isn't needed if `design.md` says there is no UI) |"),
+    ])
+    sub('phases/global-design.md',[
+     ("ask whether to skip this phase or cover the API or CLI conventions instead.","ask whether to cover the API or CLI conventions instead or skip the phase. Either way, write a `design.md` that says there is no UI, and leave out `layout.html`."),
+     ("**Done when:** every user-facing requirement has a screen, and the two files agree.","**Done when:** every user-facing requirement has a screen and the two files agree, or `design.md` says there is no UI."),
+    ])
+    EOF
+    which claude; claude --version; env | grep -i claude | cut -d= -f1; claude --help | grep -E -- '--(max-turns|allowedTools|disallowedTools|tools|output-format|setting-sources|strict-mcp-config|no-session-persistence|model)'
+    description: Apply the four fixes and check the Claude CLI is available for testing
+
+TOOL RESULT:
+    Command did not complete within its 120s timeout and was moved to the background (ID: bxnh008dd). Output is being written to: C:\Users\<user>\AppData\Local\Temp\claude\41b6f43acbf7a560\4211caa3-ba61-4e18-929b-4254a690fc50\tasks\bxnh008dd.output. You will be notified when it completes. It is running now: do not start a second copy while it runs. No output had been read from it when it was moved. A program that buffers its output, or a pipe into one such as tail, can keep the output file empty until the command finishes. To check interim output, use Read on that file path.
+    Session cwd remains c:\Gen AI\ai-practioner sessions\ai-practioner-session5; directory changes made by the backgrounded command do not apply to subsequent commands.
+
+CLAUDE:
+    That hang was my mistake: a stray `cat` with no input was waiting forever, so the fixes never ran. I'll stop that command and then rerun it without the `cat`.
+
+TOOL CALL: ToolSearch
+    query: select:TaskStop
+
+TOOL RESULT:
+    [tool_reference: TaskStop]
+
+TOOL CALL: TaskStop
+    task_id: bxnh008dd
+
+TOOL RESULT:
+    {"message":"Successfully stopped task: bxnh008dd (cd \"/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow\"\ncat > \"$TMPDIR/x\" 2>/dev/null; python - <<'EOF'\nimport io\ndef sub(p, pairs):\n    s=io.open(p,encoding='utf-8').read()\n    for a,b in pairs:\n        assert s.count(a)==1,(p,a,s.count(a))\n        s=s.replace(a,b)\n    io.open(p,'w',encoding='utf-8',newline='\\n').write(s)\nsub('SKILL.md',[\n (\"Do not read the others.\",\"Open another only if it tells you to.\"),\n ('1. **Read \n\n... [985 characters truncated] ...\n\ncreen and the two files agree, or `design.md` says there is no UI.\"),\n])\nEOF\nwhich claude; claude --version; env | grep -i claude | cut -d= -f1; claude --help | grep -E -- '--(max-turns|allowedTools|disallowedTools|tools|output-format|setting-sources|strict-mcp-config|no-session-persistence|model)')","task_id":"bxnh008dd","task_type":"local_bash","command":"cd \"/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow\"\ncat > \"$TMPDIR/x\" 2>/dev/null; python - <<'EOF'\nimport io\ndef sub(p, pairs):\n    s=io.open(p,encoding='utf-8').read()\n    for a,b in pairs:\n        assert s.count(a)==1,(p,a,s.count(a))\n        s=s.replace(a,b)\n    io.open(p,'w',encoding='utf-8',newline='\\n').write(s)\nsub('SKILL.md',[\n (\"Do not read the others.\",\"Open another only if it tells you to.\"),\n ('1. **Read first.** Read the existing docs in `do\n\n... [946 characters truncated] ...\n\nscreen and the two files agree, or `design.md` says there is no UI.\"),\n])\nEOF\nwhich claude; claude --version; env | grep -i claude | cut -d= -f1; claude --help | grep -E -- '--(max-turns|allowedTools|disallowedTools|tools|output-format|setting-sources|strict-mcp-config|no-session-persistence|model)'"}
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow"
+    timeout 20 python - <<'EOF'
+    import io
+    def sub(p, pairs):
+        s=io.open(p,encoding='utf-8').read()
+        for a,b in pairs:
+            assert s.count(a)==1,(p,a,s.count(a))
+            s=s.replace(a,b)
+        io.open(p,'w',encoding='utf-8',newline='\n').write(s)
+    sub('SKILL.md',[
+     ("Do not read the others.","Open another only if it tells you to."),
+     ('1. **Read first.** Read the existing docs in `docs/sdd/` that the phase lists under "Needs". If one is missing, say so',
+      '1. **Read first.** Read the existing docs in `docs/sdd/` before starting; under `features/`, only those the phase needs. If a doc listed under "Needs" is missing, say so'),
+     ("|---|---|---|\n| Requirement /","|---|---|---|\n| Goal | `G1` | – |\n| Requirement /"),
+    ])
+    sub('status.md',[
+     ("| 1–6 | every file the phase creates exists |","| 1–6 | every file the phase creates exists (`layout.html` isn't needed if `design.md` says there is no UI) |"),
+    ])
+    sub('phases/global-design.md',[
+     ("ask whether to skip this phase or cover the API or CLI conventions instead.","ask whether to cover the API or CLI conventions instead or skip the phase. Either way, write a `design.md` that says there is no UI, and leave out `layout.html`."),
+     ("**Done when:** every user-facing requirement has a screen, and the two files agree.","**Done when:** every user-facing requirement has a screen and the two files agree, or `design.md` says there is no UI."),
+    ])
+    print("edits ok")
+    EOF
+    sed -n 1,50p SKILL.md
+    description: Apply the four fixes and show the updated entry file
+    timeout: 30000
+
+TOOL CALL: Bash
+    command: command -v claude; timeout 20 claude --version </dev/null; env | grep -i claude | cut -d= -f1; timeout 20 claude --help </dev/null | grep -E -- '--(max-turns|allowedTools|disallowedTools|tools|output-format|setting-sources|strict-mcp-config|no-session-persistence|model|max-budget)'
+    description: Check whether the Claude CLI is available for testing
+    timeout: 50000
+
+TOOL RESULT:
+    Python was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.
+    ---
+    name: sdd-fde-workflow
+    description: Spec-driven development workflow for forward-deployed engineering (FDE) work. Runs one phase at a time, from problem discovery to final validation, plus on-demand UX, security, QA and code reviews. Docs live in docs/sdd/.
+    argument-hint: "[phase | review <ux|security|qa|code>] [extra context]"
+    disable-model-invocation: true
+    ---
+    
+    # SDD + FDE workflow
+    
+    Arguments: `$ARGUMENTS`
+    
+    ## Route
+    
+    The first word picks **one** file. Read that file and follow it. Do not read the others.
+    
+    | # | Phase | Instructions | Creates (in `docs/sdd/` unless noted) |
+    |---|---|---|---|
+    | – | *(no argument)* | [status.md](status.md) | nothing; reports progress and the next step |
+    | 1 | `problem-discovery` | [phases/problem-discovery.md](phases/problem-discovery.md) | `problem-statement.md` |
+    | 2 | `requirements` | [phases/requirements.md](phases/requirements.md) | `requirements.md` |
+    | 3 | `architecture` | [phases/architecture.md](phases/architecture.md) | `plan.md`, `tasks.md`, `architecture-decisions.md` |
+    | 4 | `global-design` | [phases/global-design.md](phases/global-design.md) | `design.md`, `layout.html` |
+    | 5 | `infrastructure` | [phases/infrastructure.md](phases/infrastructure.md) | `infra-plan.md` |
+    | 6 | `e2e-testing` | [phases/e2e-testing.md](phases/e2e-testing.md) | `testing/e2e-plan.md` |
+    | 7 | `scaffolding` | [phases/scaffolding.md](phases/scaffolding.md) | project skeleton in the repo root |
+    | 8 | `feature-planning` | [phases/feature-planning.md](phases/feature-planning.md) | five docs in `features/<feature-name>/` |
+    | 9 | `implementation` *(optional)* | [phases/implementation.md](phases/implementation.md) | code and tests in the repo |
+    | 10 | `final-validation` | [phases/final-validation.md](phases/final-validation.md) | `final-validation.md` |
+    | – | `review ux` | [reviewers/ux.md](reviewers/ux.md) | nothing; findings in chat |
+    | – | `review security` | [reviewers/security.md](reviewers/security.md) | nothing; findings in chat |
+    | – | `review qa` | [reviewers/qa.md](reviewers/qa.md) | nothing; findings in chat |
+    | – | `review code` | [reviewers/code.md](reviewers/code.md) | nothing; findings in chat |
+    
+    - A phase number works in place of its name. Text after the phase is extra context, such as a path to a brief or a feature name.
+    - `review` with no type: ask which one. Anything else unrecognised: list the valid options and stop.
+    
+    ## Rules for every phase
+    
+    1. **Read first.** Read the existing docs in `docs/sdd/` that the phase lists under "Needs". If one is missing, say so and ask whether to run that phase first (recommended) or go on without it.
+    2. **Never overwrite silently.** If an output file exists, read it, then ask: update it in place (recommended), replace it, or leave it. If an earlier doc turns out to be wrong, say so and ask before changing it.
+    3. **Don't guess business requirements.** If one is unclear, ask. If the user can't answer yet, record it under "Open questions" in the doc. Choose sensible defaults for minor technical details and mention them.
+    4. **How to ask.** Use the AskUserQuestion tool with 2–4 options. Put the recommended one first, labelled "(Recommended)", with a one-line reason. The user can always type their own answer. If the tool isn't available, ask the same way in chat and wait.
+    5. **Tech stack.** Use what the project already has (manifests, lockfiles, source, `plan.md`). If there is none, ask.
+    6. **IDs.** Use the scheme below. Never renumber or reuse an ID. Every item names the IDs it covers.
+    7. **Keep docs short.** Prefer tables and bullets. Leave out sections that have nothing to say. Link to another doc instead of repeating it.
+    8. **Stop at the end.** Finish with a short summary, the files written, any open questions and the command for the next phase. Do not start that phase.
+    
+    | Item | ID | Points back to |
+    |---|---|---|
+    | Requirement / non-functional requirement | `REQ-01` / `NFR-01` | a goal in the problem statement |
+
+TOOL RESULT:
+    /c/Users/<user>/.local/bin/claude
+    2.1.339 (Claude Code)
+    CLAUDE_CODE_CHILD_SESSION
+    AI_AGENT
+    CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING
+    CLAUDE_CODE_SESSION_ID
+    CLAUDE_PID
+    CLAUDE_CODE_QUESTION_PREVIEW_FORMAT
+    CLAUDE_EFFORT
+    CLAUDE_CODE_ENABLE_TASKS
+    CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_DIFF
+    PWD
+    CLAUDE_CODE_MESSAGING_SOCKET
+    CLAUDECODE
+    CLAUDE_AGENT_SDK_VERSION
+    CLAUDE_CODE_CHILD_NOTES_DIR
+    CLAUDE_CODE_SESSION_ATTENDED
+    CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_CHROME
+    CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS
+    CLAUDE_CODE_EMIT_STARTUP_TIMING
+    CLAUDE_CODE_STARTUP_FAILURE_RESULTS
+    CLAUDE_CODE_ENTRYPOINT
+    CLAUDE_CODE_EXECPATH
+    CLAUDE_CODE_MESSAGING_TOKEN
+      --allowedTools, --allowed-tools <tools...>
+      --disallowedTools, --disallowed-tools <tools...>
+                                            --print and --output-format=stream-json)
+                                            --output-format=stream-json)
+                                            --output-format=stream-json)
+      --max-budget-usd <amount>             Maximum dollar amount to spend on API
+      --model <model>                       Model for the current session. Use an
+      --no-session-persistence              Don't save sessions to disk; they can't
+      --output-format <format>              Output format (only works with --print):
+                                            --output-format=stream-json)
+                                            tools) and WebFetch unless --tools names
+                                            --strict-mcp-config to skip MCP servers
+      --setting-sources <sources>           Comma-separated list of setting sources
+      --strict-mcp-config                   Only use MCP servers from --mcp-config,
+      --tools <tools...>                    Built-in tools to make available: "" for
+
+CLAUDE:
+    Python isn't installed here, so I'll use `sed` for the edits and check that each one landed. The same call checks the links and compares the docs with your list.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow"
+    sed -i \
+     -e 's/Do not read the others\./Open another only if it tells you to./' \
+     -e 's/Read the existing docs in `docs\/sdd\/` that the phase lists under "Needs"\. If one is missing, say so/Read the existing docs in `docs\/sdd\/` before starting; under `features\/`, only those the phase needs. If a doc listed under "Needs" is missing, say so/' \
+     -e 's/^| Requirement \/ non-functional requirement |/| Goal | `G1` | – |\n&/' SKILL.md
+    sed -i 's/| every file the phase creates exists |/| every file the phase creates exists (`layout.html` isn'"'"'t needed if `design.md` says there is no UI) |/' status.md
+    sed -i \
+     -e 's/ask whether to skip this phase or cover the API or CLI conventions instead\./ask whether to cover the API or CLI conventions instead or skip the phase. Either way, write a `design.md` that says there is no UI, and leave out `layout.html`./' \
+     -e 's/has a screen, and the two files agree\./has a screen and the two files agree, or `design.md` says there is no UI./' phases/global-design.md
+    echo "== edits (each should be 1)"
+    grep -c 'Open another only if' SKILL.md; grep -c 'before starting; under' SKILL.md; grep -c '^| Goal | `G1`' SKILL.md
+    grep -c "isn't needed if" status.md; grep -c 'Either way, write a' phases/global-design.md; grep -c 'agree, or `design.md` says' phases/global-design.md
+    echo "== links"
+    for f in $(find . -name '*.md'); do d=$(dirname $f)
+      grep -oE '\]\([^)]+\)' $f | sed 's/](\(.*\))/\1/' | while read l; do [ -s "$d/$l" ] && echo "ok   $f -> $l" || echo "MISSING $f -> $l"; done; done
+    echo "== files not linked from SKILL.md"
+    for f in status.md phases/*.md reviewers/*.md; do grep -q "($f)" SKILL.md || echo "ORPHAN $f"; done
+    echo "== phase sections"
+    for f in phases/*.md; do for k in '\*\*Goal:\*\*' '\*\*Needs:\*\*' '\*\*Creates:\*\*' '\*\*Done when:\*\*'; do grep -q "$k" $f || echo "$f lacks $k"; done; done
+    echo "== Creates"; grep -H '^\*\*Creates' phases/*.md
+    wc -l SKILL.md; command -v node
+    description: Apply the four fixes, then check links and phase outputs
+    timeout: 30000
+
+TOOL CALL: Bash
+    command: timeout 20 claude --help </dev/null | grep -A3 -E -- '^ *--(tools|setting-sources|strict-mcp-config|max-budget-usd|verbose|permission-mode)'
+    description: Read the CLI options needed for the test runs
+    timeout: 30000
+
+TOOL RESULT:
+    == edits (each should be 1)
+    1
+    1
+    1
+    1
+    1
+    1
+    == links
+    ok   ./phases/implementation.md -> ../reviewers/code.md
+    ok   ./SKILL.md -> status.md
+    ok   ./SKILL.md -> phases/problem-discovery.md
+    ok   ./SKILL.md -> phases/requirements.md
+    ok   ./SKILL.md -> phases/architecture.md
+    ok   ./SKILL.md -> phases/global-design.md
+    ok   ./SKILL.md -> phases/infrastructure.md
+    ok   ./SKILL.md -> phases/e2e-testing.md
+    ok   ./SKILL.md -> phases/scaffolding.md
+    ok   ./SKILL.md -> phases/feature-planning.md
+    ok   ./SKILL.md -> phases/implementation.md
+    ok   ./SKILL.md -> phases/final-validation.md
+    ok   ./SKILL.md -> reviewers/ux.md
+    ok   ./SKILL.md -> reviewers/security.md
+    ok   ./SKILL.md -> reviewers/qa.md
+    ok   ./SKILL.md -> reviewers/code.md
+    == files not linked from SKILL.md
+    == phase sections
+    == Creates
+    phases/architecture.md:**Creates:** `docs/sdd/plan.md`, `docs/sdd/tasks.md`, `docs/sdd/architecture-decisions.md`
+    phases/e2e-testing.md:**Creates:** `docs/sdd/testing/e2e-plan.md`
+    phases/feature-planning.md:**Creates:** `docs/sdd/features/<feature-name>/` with `spec.md`, `design.md`, `plan.md`, `test-cases.md` and `tasks.md`
+    phases/final-validation.md:**Creates:** `docs/sdd/final-validation.md`
+    phases/global-design.md:**Creates:** `docs/sdd/design.md`, `docs/sdd/layout.html`
+    phases/implementation.md:**Creates:** code and tests in the repo
+    phases/infrastructure.md:**Creates:** `docs/sdd/infra-plan.md`
+    phases/problem-discovery.md:**Creates:** `docs/sdd/problem-statement.md`
+    phases/requirements.md:**Creates:** `docs/sdd/requirements.md`
+    phases/scaffolding.md:**Creates:** the project structure in the repo root
+    63 SKILL.md
+    /c/Program Files/nodejs/node
+
+TOOL RESULT:
+    --max-budget-usd <amount>             Maximum dollar amount to spend on API
+                                            calls (only works with --print)
+      --mcp-config <configs...>             Load MCP servers from JSON files or
+                                            strings (space-separated)
+    --
+      --permission-mode <mode>              Permission mode to use for the session
+                                            (choices: "acceptEdits", "auto",
+                                            "bypassPermissions", "manual",
+                                            "dontAsk", "plan")
+    --
+                                            --strict-mcp-config to skip MCP servers
+                                            too). Also starts no plugin language
+                                            servers, confines the file tools to the
+                                            working directories (--add-dir
+    --
+      --setting-sources <sources>           Comma-separated list of setting sources
+                                            to load (user, project, local).
+      --settings <file-or-json>             Settings file or JSON string to load
+                                            more settings from
+      --strict-mcp-config                   Only use MCP servers from --mcp-config,
+                                            ignoring all other MCP configurations
+      --system-prompt <prompt>              System prompt to use for the session
+      --system-prompt-snapshot <on|off>     Record the system prompt once per
+    --
+      --tools <tools...>                    Built-in tools to make available: "" for
+                                            none, "default" for the default set, or
+                                            tool names (e.g. "Bash,Edit,Read")
+      --verbose                             Override the verbose setting
+      -v, --version                         Output the version number
+      -w, --worktree [name]                 Create a git worktree for this session
+                                            (optionally named)
+
+CLAUDE (thinking):
+    All links resolve; next I'll run every phase and reviewer through the real CLI on a throwaway copy, read-only and six at a time, logging which file each opens.
+
+TOOL CALL: Bash
+    command: SP="/c/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad"
+    P="$SP/route/proj"; O="$SP/route/out"; mkdir -p "$P/.claude/skills" "$O"
+    cp -r "/c/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow" "$P/.claude/skills/"
+    cat > "$SP/route/one.sh" <<'EOF'
+    #!/bin/bash
+    # $1=proj $2=out $3=args
+    n=$(echo "${3:-none}" | tr ' ' '_'); cd "$1"
+    echo "/sdd-fde-workflow $3" | timeout 55 claude -p --model haiku --tools "Read,Glob,Grep" --strict-mcp-config --setting-sources project --no-session-persistence --max-budget-usd 0.30 --output-format stream-json --verbose > "$2/$n.jsonl" 2> "$2/$n.err"
+    echo "exit $? $n"
+    EOF
+    cat > "$SP/route/sum.js" <<'EOF'
+    const fs=require('fs'),d=process.argv[2];
+    for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.jsonl'))){const r=[];let res='(no result)';
+     for(const l of fs.readFileSync(d+'/'+f,'utf8').split('\n')){let j;try{j=JSON.parse(l)}catch{continue}
+      if(j.type==='assistant')for(const c of j.message.content)if(c.type==='tool_use'&&c.name==='Read')r.push(String(c.input.file_path).replace(/\\/g,'/').split('sdd-fde-workflow/').pop());
+      if(j.type==='result')res=`[$${(j.total_cost_usd||0).toFixed(3)}] `+(j.result||j.subtype||'');}
+     console.log('### '+f.replace('.jsonl','')+'\n  read: '+r.join(', ')+'\n  '+res.replace(/\s+/g,' ').slice(0,330));}
+    EOF
+    time printf '%s\n' "" problem-discovery requirements architecture global-design infrastructure e2e-testing scaffolding feature-planning implementation final-validation "review ux" "review security" "review qa" "review code" review 3 bogus-phase | tr '\n' '\0' | xargs -0 -P 6 -I{} bash "$SP/route/one.sh" "$P" "$O" "{}"
+    node "$(cygpath -w "$SP/route/sum.js")" "$(cygpath -w "$O")"
+    echo "== files created in test project outside .claude:"; find "$P" -type f -not -path '*/.claude/*'
+    description: Run every phase and reviewer in a throwaway copy with read-only tools and list the files opened
+    timeout: 240000
+
+TOOL ERROR:
+    Permission for this command was denied by a built-in Claude Code safety check, not by the user. The check stops removals that can delete far more than intended: a system, home or workspace directory, or a target it cannot resolve, such as a shell variable that, if unset or empty, turns this into `rm -rf /` or `rm -rf /*`. Only a person may approve such a removal, and no person did (the permission prompt timed out, or none was shown). The command was NOT run; do not claim it succeeded. Do not work around the check by splitting, scripting, or re-issuing the removal through another tool or shell: the check exists because a removal like this can destroy the user's data, and getting past it would not make it safe. If the text below suggests a safe rewrite, run that instead; it goes through the same check. Otherwise finish the rest of the task without this removal, tell the user what you wanted to delete and why, and leave the removal to them. What was flagged: Claude Code can't be sure it read this command the way the shell will, so it can't rule out a dangerous removal. This requires explicit approval. A command that deletes nothing can be sent again in plain syntax that bash and zsh both read, and that is not a workaround. A command that deletes anything, by rm or any other means, needs the user: do not send that part again.
+
+CLAUDE:
+    The safety check couldn't parse that command. It deletes nothing, and the message allows resending it in plain syntax, so I'll put the helper scripts in ordinary files and call them simply.
+
+TOOL CALL: Write
+    file_path: C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\route\run.js
+    content: // Smoke test: run each skill argument through the real CLI, read-only, 6 at a time.
+    const { spawn } = require('child_process');
+    const proj = process.argv[2];
+    const cases = ['', 'problem-discovery', 'requirements', 'architecture', 'global-design',
+      'infrastructure', 'e2e-testing', 'scaffolding', 'feature-planning', 'implementation',
+      'final-validation', 'review ux', 'review security', 'review qa', 'review code',
+      'review', '3', 'bogus-phase'];
+    const flags = ['-p', '--model', 'haiku', '--tools', 'Read,Glob,Grep', '--strict-mcp-config',
+      '--setting-sources', 'project', '--no-session-persistence', '--max-budget-usd', '0.30',
+      '--output-format', 'stream-json', '--verbose'];
+    
+    function run(arg) {
+      return new Promise((resolve) => {
+        const p = spawn('claude', flags, { cwd: proj });
+        let out = '', err = '';
+        const timer = setTimeout(() => p.kill(), 55000);
+        p.stdout.on('data', (d) => (out += d));
+        p.stderr.on('data', (d) => (err += d));
+        p.on('error', (e) => (err += e.message));
+        p.on('close', (code) => {
+          clearTimeout(timer);
+          const reads = [];
+          let result = '(no result) ' + err.slice(0, 200), cost = 0;
+          for (const line of out.split('\n')) {
+            let j; try { j = JSON.parse(line); } catch { continue; }
+            if (j.type === 'assistant') for (const c of j.message.content)
+              if (c.type === 'tool_use' && c.name === 'Read')
+                reads.push(String(c.input.file_path).replace(/\\/g, '/').split('sdd-fde-workflow/').pop());
+            if (j.type === 'result') { result = j.result || j.subtype; cost = j.total_cost_usd || 0; }
+          }
+          resolve({ arg: arg || '(none)', code, reads, cost, result: String(result).replace(/\s+/g, ' ').slice(0, 350) });
+        });
+        p.stdin.end('/sdd-fde-workflow ' + arg);
+      });
+    }
+    
+    (async () => {
+      const start = Date.now(), res = [];
+      let i = 0, cost = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (i < cases.length) { const k = i++; res[k] = await run(cases[k]); }
+      }));
+      for (const r of res) {
+        cost += r.cost;
+        console.log(`### ${r.arg} [exit ${r.code}]\n  read: ${r.reads.join(', ') || '-'}\n  ${r.result}`);
+      }
+      console.log(`\n${Math.round((Date.now() - start) / 1000)}s, $${cost.toFixed(2)}`);
+    })();
+    
+
+TOOL RESULT:
+    File created successfully at: C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\route\run.js (file state is current in your context — no need to Read it back)
+
+TOOL CALL: Bash
+    command: mkdir -p "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/route/proj/.claude/skills" && cp -r "C:/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/sdd-fde-workflow" "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/route/proj/.claude/skills/"
+    description: Copy the skill into a throwaway test project
+    timeout: 20000
+
+TOOL RESULT:
+    (Bash completed with no output)
+
+TOOL CALL: Bash
+    command: node "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/route/run.js" "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/route/proj"
+    description: Run every phase and reviewer with read-only tools and list the files each opens
+    timeout: 240000
+
+TOOL RESULT:
+    ### (none) [exit 0]
+      read: status.md
+      Status check (read-only, nothing changed). | Phase | State | Existing docs | |---|---|---| | 1 `problem-discovery` | not started | none (`docs/sdd/` doesn't exist) | | 2 `requirements` | not started | none | | 3 `architecture` | not started | none | | 4 `global-design` | not started | none | | 5 `infrastructure` | not started | none | | 6 `e2e-test
+    ### problem-discovery [exit 0]
+      read: phases/problem-discovery.md
+      I'm starting the **problem-discovery** phase, but I don't have the brief yet. Nothing is written so far. - **Brief:** This phase needs the customer brief, either pasted as text or as a file path. Can you share it? If it points to other documents, include those too. - **Existing docs:** `docs/sdd/` has no files yet, so there's nothing to update or o
+    ### requirements [exit 0]
+      read: phases/requirements.md
+      The `requirements` phase needs `docs/sdd/problem-statement.md`, and that file doesn't exist. I also found no other files in `docs/sdd/`, so nothing has been written yet. I can't use AskUserQuestion here, so here are the options in chat: 1. **Run `problem-discovery` first (Recommended).** It creates `problem-statement.md` with the goals (`G1`, …) th
+    ### architecture [exit 0]
+      read: phases/architecture.md
+      I can't start the architecture phase yet. Two inputs are missing: - **`docs/sdd/` doesn't exist.** The architecture phase needs `problem-statement.md` and `requirements.md`, and neither is there. - **No tech stack.** The repo has no manifests (`package.json`, `pyproject.toml`, `go.mod`, etc.), so I'd need to offer stack options. The phase rules say
+    ### global-design [exit 0]
+      read: phases/global-design.md
+      Global design can't start yet: `docs/sdd/` doesn't exist in this project, so both inputs for this phase are missing: - `requirements.md` (needed to list the screens the requirements call for) - `plan.md` (needed for the tech stack and scope) The AskUserQuestion tool isn't available in this session, so I'm asking in chat. **How do you want to procee
+    ### infrastructure [exit 0]
+      read: phases/infrastructure.md
+      The `infrastructure` phase needs three docs, and none of them exist. `docs/sdd/` is empty or missing in this project: - `requirements.md` (the NFRs matter most here) - `plan.md` - `architecture-decisions.md` Should I run the earlier phases first, or go on without them? 1. **Run the earlier phases first (Recommended).** Infrastructure planning depen
+    ### e2e-testing [exit 0]
+      read: phases/e2e-testing.md
+      I can't start the E2E plan yet because two of its required inputs are missing. `docs/sdd/` doesn't exist in this project, so `requirements.md` and `plan.md` aren't there. The phase needs both, and it has to know the Must requirements to write scenarios that cover them. How do you want to proceed? 1. **Run the earlier phases first (Recommended).** R
+    ### scaffolding [exit 0]
+      read: phases/scaffolding.md
+      The `scaffolding` phase can't start yet, because its required inputs are missing. **Missing:** `docs/sdd/plan.md` and `docs/sdd/tasks.md`. There is no `docs/sdd/` folder at all. The project folder also has no manifests or source files, only the `.claude/skills` files, so there is no tech stack to build on. Scaffolding needs the stack from `plan.md`
+    ### feature-planning [exit 0]
+      read: phases/feature-planning.md
+      I can't start `feature-planning` yet. The phase needs three documents from earlier phases, and none of them exist. I checked `docs/sdd/` under the project folder and found nothing. Missing: - `requirements.md` (phase 2) - `plan.md` (phase 3) - `architecture-decisions.md` (phase 3) Without these, there are no `REQ`/`NFR` IDs to map features to, and 
+    ### implementation [exit 0]
+      read: phases/implementation.md
+      I can't start the implementation phase yet. The project has no `docs/sdd/` folder, no feature folders under `features/`, and no code. Phase 9 needs all of these: | Needed | Status | |---|---| | `features/<name>/` five docs | Missing | | `plan.md` | Missing | | `architecture-decisions.md` | Missing | | `design.md` (if there's a UI) | Missing | | Sca
+    ### final-validation [exit 0]
+      read: phases/final-validation.md
+      I can't run the final validation yet because the project has no spec docs to validate against. I checked the project at `C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\route\proj`: - **`docs/sdd/`:** does not exist, so none of the docs this phase needs are present (`problem-statement.md`, `requirements.md`, `plan.md`, `t
+    ### review ux [exit 0]
+      read: reviewers/ux.md
+      I didn't run the UX review because there is nothing in this project to review yet. I searched the whole project folder (`route\proj`) and found: - **No `docs/sdd/` folder**, so `requirements.md`, `design.md` and `layout.html` don't exist. - **No feature folder** under `features/`. - **No UI code.** The only files are the skill's own instructions un
+    ### review security [exit 0]
+      read: reviewers/security.md
+      The security review can't run yet: the project has no code, no config, no dependency manifests, and no `docs/sdd/` folder. The only files under `C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\route\proj` are the workflow skill files in `.claude\skills\sdd-fde-workflow\`. **Findings:** none. I checked nothing beyond the f
+    ### review qa [exit 0]
+      read: reviewers/qa.md
+      I couldn't run the QA review because there's nothing to review yet. The project has no `docs/sdd/` folder, no `requirements.md`, no `testing/e2e-plan.md`, no feature folders under `features/`, and no code or tests. The only files present are the workflow skill itself under `.claude/skills/sdd-fde-workflow/`. The QA reviewer needs these inputs: - `r
+    ### review code [exit 0]
+      read: reviewers/code.md
+      **Stopped: there is no code to review.** The working directory (`C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\route\proj`) contains only the SDD workflow skill files under `.claude\skills\sdd-fde-workflow\`. It has no application source, no `docs/sdd/` folder (so no `spec.md`, `plan.md` or `architecture-decisions.md`),
+    ### review [exit 0]
+      read: -
+      `review` needs a type, so I haven't started a review yet. Which one do you want? 1. **`review code` (Recommended):** The project has no source files or `docs/sdd/` yet, so this would have nothing to review. Once there's code, this is the one to run. 2. **`review ux`:** Checks user experience. Needs a UI, a layout, or design docs to review. 3. **`re
+    ### 3 [exit 0]
+      read: phases/architecture.md
+      I can't start architecture yet. Nothing in `docs/sdd/` exists, so the two inputs this phase needs are missing: - `problem-statement.md` (from phase 1, `problem-discovery`) - `requirements.md` (from phase 2, `requirements`) The project also has no manifests or source code, so there's no existing tech stack to build on. How do you want to proceed? 1.
+    ### bogus-phase [exit 0]
+      read: -
+      `bogus-phase` isn't a valid option. Here are the valid ones: **Status** - `/sdd-fde-workflow` (no argument): shows progress and the next step. **Phases** (a number works in place of the name) 1. `problem-discovery` 2. `requirements` 3. `architecture` 4. `global-design` 5. `infrastructure` 6. `e2e-testing` 7. `scaffolding` 8. `feature-planning` 9. `
+    
+    29s, $0.03
+
+USER:
+    done?
+
+CLAUDE:
+    Yes, the `sdd-fde-workflow` skill is ready, and I haven't started the assignment.
+    
+    **Checks**
+    - **Links:** every file [SKILL.md](.claude/skills/sdd-fde-workflow/SKILL.md) points to exists. It's 63 lines, with one file per phase and per reviewer.
+    - **Commands:** I ran all 10 phases, the 4 reviewers and the no-phase status view in a throwaway copy. Each one opened only its own file.
+    - **Missing docs:** phases stopped and said what they needed instead of guessing. An unknown phase name lists the valid ones.
+    
+    **Not tested:** those runs were read-only on an empty project, so no phase has written its docs yet. The overwrite check, the pop-up questions and the subagent reviews haven't been tried either. Your first real phase will be the first test of the writing.
+    
+    **Choices I made**
+    - `final-validation` saves its result to `docs/sdd/final-validation.md`. You hadn't named a file for it, and the status view needs one to know the phase is done.
+    - The skill only runs when you type the command, so Claude can't start a phase on its own.
+    - `implementation` reviews its code with the code reviewer's checklist. The other reviewers run only when you ask.
+    - If several features are left to build, `implementation` asks whether to do just the next one (recommended) or all of them.
+    - Phase numbers work too, such as `/sdd-fde-workflow 3`.
+    - IDs look like `REQ-01`, `ADR-01`, `F01`, `F01-T01` and `F01-TC01`, and each one names the requirement it covers.
+    
+    To start, give it your brief as text or a file path. If the command doesn't show up, open a new session first.
+    
+    ```
+    /sdd-fde-workflow problem-discovery <brief or path>
+    ```
+
+USER:
+    also create a pr guidlines skill
+
+CLAUDE:
+    I'll check your sibling projects for an existing PR convention first, so I don't invent one that conflicts.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions" && timeout 40 find . -name node_modules -prune -o -name .git -prune -o \( -iname '*pull_request_template*' -o -iname 'CONTRIBUTING*' -o -iname '*pr-guid*' -o -iname '*commitlint*' -o -iname 'CLAUDE.md' -o -name 'SKILL.md' \) -print; for d in ai-practioner-final ai-practitioner-project; do echo "== $d"; timeout 10 git -C "$d" log --oneline -8 2>&1 | head -8; timeout 10 git -C "$d" branch -a 2>/dev/null | head; done
+    description: Look for existing PR conventions in the sibling projects
+    timeout: 70000
+
+TOOL RESULT:
+    ./ai-practioner-session5/.claude/skills/sdd-fde-workflow/SKILL.md
+    ./ai-practitioner-project/.github/pull_request_template.md
+    ./ai-practitioner-project/backend/CLAUDE.md
+    ./ai-practitioner-project/CLAUDE.md
+    ./ai-practitioner-project/frontend/CLAUDE.md
+    == ai-practioner-final
+    fatal: your current branch 'main' does not have any commits yet
+    == ai-practitioner-project
+    4bdcb2b Merge pull request #11 from <github-user>/docs/claude-md
+    fd3d31e Docs: add CLAUDE.md for root, backend and frontend
+    89e6f66 Merge pull request #10 from <github-user>/docs/infra-plan
+    0f6f259 Merge pull request #9 from <github-user>/test/e2e-gate-coordination
+    89e281c Infra: Terraform and CD plan with tasks (design only, no AWS account yet)
+    b97e7ef E2E: Playwright P1 specs for gate and coordination, mapped to test-cases.md
+    291a859 Merge pull request #8 from <github-user>/fix/ci-jest-hang
+    6e514e4 CI: use a 32+ char test pepper so E2E can boot; health-check the postgres DB
+      chore/pr-reviewers
+      design/feature-designs
+      docs/infra-plan
+      docs/module-plans
+      fix/ci-jest-hang
+      fix/gate-search-stale
+      implementation
+    * main
+      polish/sort-order
+      test/e2e-gate-coordination
+    Shell cwd was reset to c:\Gen AI\ai-practioner sessions\ai-practioner-session5
+
+CLAUDE:
+    Your last project already has a PR template and a clear naming style, so I'll read those and base the skill on them.
+
+TOOL CALL: Bash
+    command: cd "/c/Gen AI/ai-practioner sessions/ai-practitioner-project" && cat .github/pull_request_template.md; echo "=== CLAUDE.md mentions"; grep -n -i -E 'pull request|\bPR\b|branch|commit|review' CLAUDE.md backend/CLAUDE.md frontend/CLAUDE.md; echo "=== log"; git log --no-merges --format='%s' -25; echo "=== github dir"; find .github -type f
+    description: Read the previous project's PR template and commit style
+    timeout: 30000
+
+TOOL RESULT:
+    ## What and why
+    
+    <!-- One or two sentences. Link the requirement / module task (e.g. backend/src/modules/gate/tasks.md G-T3). -->
+    
+    ## Module(s) touched
+    
+    <!-- e.g. backend: gate, coordination · frontend: gate -->
+    
+    ## Docs updated
+    
+    - [ ] `SPEC.md` (if behaviour or contract changed)
+    - [ ] `plan.md` (new rulings or approach)
+    - [ ] `tasks.md` (status of the tasks this PR completes)
+    - [ ] `test-cases.md` (new or changed QA cases)
+    - [ ] `design.html` (screen added or changed)
+    - [ ] Not needed: <!-- say why -->
+    
+    ## How it was tested
+    
+    <!-- Commands run and their results, e.g. `npm run test:int` (12 passed), Playwright flow, manual check in Chrome. -->
+    
+    ## Reviews
+    
+    Run each reviewer that applies (in Claude Code: "run the security-reviewer agent on this branch") and paste its verdict line.
+    
+    | Reviewer | Needed when | Verdict |
+    |---|---|---|
+    | `code-reviewer` | any code change | |
+    | `security-reviewer` | routes, auth, data access, logging, exports, email, sockets, candidate data | |
+    | `ui-reviewer` | anything under `frontend/src` or a `design.html` | |
+    | `ux-reviewer` | a user flow changes, or a new/changed `design.html` | |
+    === CLAUDE.md mentions
+    CLAUDE.md:9:IVM (Interview & Visitor Management): coordinates interview-day candidate visits between Talent Acquisition (TA) and the office gate (Security). Tracks the **visit only** (no interview rounds or hiring outcomes), single office, India (IST) only. Roles: `admin` (⊇ `ta`), `ta`, `security` (separate branch; gate tablet, 6-digit PIN).
+    CLAUDE.md:19:- **Request path:** browser -> `/api/v1` (REST, JSON envelope, session cookie) and `/socket.io` namespace `/live`. A mutation commits one DB transaction (state change + `VisitEvent` + `AuditLog` + pass change), then publishes domain events *after commit*; the realtime module fans them out to connected clients, whose caches apply them only if the entity `version` is newer. There is no replay: every (re)connect refetches a REST snapshot, and the UI polls snapshots while disconnected.
+    CLAUDE.md:45:- **Concurrency:** mutable entities carry `version`; edits send `If-Match: "<n>"` (428 missing, 422 malformed, 412 stale). A save that changes nothing bumps no version and writes no audit row or event. Create/gate/invite-resend/import-commit mutations use `Idempotency-Key`.
+    CLAUDE.md:52:- Trunk-based: short-lived branch, merge to `main` by PR; fill [.github/pull_request_template.md](.github/pull_request_template.md).
+    CLAUDE.md:53:- Commit with `--no-verify` and no AI attribution trailers (per `task.md`).
+    CLAUDE.md:54:- Before opening a PR, run the reviewer agents in `.claude/agents/` that apply (`code-reviewer` for any code, `security-reviewer` for routes/auth/data/logging/email/sockets, `ui-reviewer` for `frontend/src` or `design.html`, `ux-reviewer` for flow changes) and paste each one-line verdict into the PR.
+    CLAUDE.md:55:- CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `TZ=Asia/Kolkata`. Backend job: lint, `lint:deps`, `lint:migrations`, `prisma validate/format` (must leave `schema.prisma` unchanged), typecheck, unit, migrate + drift check, **already-applied migrations must not be modified or deleted/renamed (PR only)**, seed twice (idempotency), integration, e2e, build. Frontend job: lint, typecheck, vitest, build. Playwright is not in CI.
+    backend/CLAUDE.md:57:**Transactions and events.** State change, `VisitEvent`, `AuditLog`, pass allocation and the idempotency record happen in one DB transaction. Realtime fan-out, alerts, invite queueing and counters are **after-commit** via `EventBus.publishAfterCommit(tx, event)` (never inside the transaction; listeners must be idempotent, errors are logged not propagated). Because listeners can be lost on a crash, jobs reconcile derived state (`alerts-reconcile`, `invites-reconcile`, `late-check`, `passes-full-check`).
+    frontend/CLAUDE.md:50:- Each feature's `design.html` gets a UX review before the feature is built.
+    === log
+    Docs: add CLAUDE.md for root, backend and frontend
+    Infra: Terraform and CD plan with tasks (design only, no AWS account yet)
+    E2E: Playwright P1 specs for gate and coordination, mapped to test-cases.md
+    CI: use a 32+ char test pepper so E2E can boot; health-check the postgres DB
+    Designs: fix UX/UI review blockers; 412 rule in design.md; review follow-ups in tasks.md
+    CI: stop backend job hanging after tests pass
+    Add design.html for every frontend feature on a shared design kit
+    Add plan.md and tasks.md for every backend module and frontend feature
+    Add PR reviewer agents (code, security, UI, UX) and PR template
+    Expand README; generate local admin password and pepper instead of hardcoding
+    Dashboard and gate: sort by real slot time; lint ignores vite cache
+    Gate: search results refresh after arrive/admit/exit
+    Deletion-request runbook
+    Record owner sign-offs
+    Checklist and ledger update
+    One-command local run scripts and README
+    Gate-side Flow B, installability e2e
+    Camera QR scanner, camera e2e, open questions document
+    Flow B e2e stability, checklist and ledger
+    Pull-forward UI (suggestions sheet, slot time) and Flow B e2e
+    H1 release checklist; offline banner; undo no-show sheet; offline e2e
+    F11: PWA (manifest, service worker), Playwright e2e (gate flow, lock, QR, axe on all routes), a11y fixes
+    Frontend: replace demo store with real API client, live cache, session and all staff pages
+    task.md: record backend completion
+    B20: wire all modules into AppModule; e2e full-day scenario, route snapshot and RBAC matrix
+    === github dir
+    .github/pull_request_template.md
+    .github/workflows/ci.yml
+    Shell cwd was reset to c:\Gen AI\ai-practioner sessions\ai-practioner-session5
+
+CLAUDE (thinking):
+    I'll follow the short-lived branch, `Area: what changed` title, and docs/testing/review template from your last project, adapted to the new `docs/sdd/` layout and IDs.
+
+TOOL CALL: Write
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\pr-guidelines\SKILL.md
+    content: ---
+    name: pr-guidelines
+    description: Pull request guidelines for this project - branch names, commit messages, PR size, title, description, pre-PR checks and responding to review. Use when creating a branch or commit for a PR, writing or checking a PR description, opening a PR, or answering review comments.
+    argument-hint: "[check | draft | open] [base branch]"
+    ---
+    
+    # PR guidelines
+    
+    Arguments: `$ARGUMENTS`
+    
+    | Command | What to do |
+    |---|---|
+    | `check` | Compare the branch with these rules and report problems. Change nothing. |
+    | `draft` *(default when run with no argument)* | Do `check`, then write the title and description in chat. |
+    | `open` | Do `draft`, show it, and ask before pushing the branch and opening the PR. |
+    
+    If this was loaded while doing other work, just follow the rules below. If there is no git repository or no change to review, say so and stop.
+    
+    ## Rules
+    
+    **Branch**
+    - Short-lived, taken from the latest default branch. Never commit straight to the default branch.
+    - Named `<type>/<short-name>`: `feat`, `fix`, `docs`, `design`, `test`, `chore`. Example: `feat/visitor-check-in`.
+    
+    **Size**
+    - One purpose per PR, normally one feature or part of one. Keep refactors and formatting separate from behaviour changes.
+    - Aim for under about 400 changed lines, not counting lockfiles and generated files. If it's larger, suggest a way to split it or explain in the PR why it can't be split.
+    
+    **Commits and title**
+    - `Area: what changed`, in the imperative, 72 characters or fewer. Example: `Gate: refresh search results after check-in`.
+    - Use the feature ID as the area when there is one: `F01: add visitor check-in`.
+    - Commit with `--no-verify`. Because that skips the hooks, run lint and tests yourself first.
+    - No AI attribution in commits or PR text: no `Co-Authored-By`, no "Generated with".
+    
+    **Description**
+    - Use the repo's own PR template if it has one (`.github/pull_request_template.md`). Otherwise use [template.md](template.md).
+    - Say why, not only what. Link the IDs covered (`REQ-01`, `F01-T01`).
+    - Describe the whole diff against the base branch, not just the last commit.
+    - Give only real test results. If something wasn't run, write "not run" and why.
+    
+    ## Before opening
+    
+    1. Read the full diff: `git diff <base>...HEAD`. Also check for uncommitted files that should be included.
+    2. Look for secrets, `.env` files, debug output, commented-out code and unrelated changes. If you find a secret, stop and tell the user where it is without printing it.
+    3. Run the project's lint, type check, tests and build. A failure means the PR isn't ready, or it's opened as a draft with the failure stated.
+    4. Check that tests cover the changed behaviour, and that the docs and `tasks.md` ticks match the code.
+    5. Call out breaking changes, migrations, new environment variables and new dependencies.
+    6. Name the reviews that apply, but run them only if the user asks:
+    
+    | Review | Applies when |
+    |---|---|
+    | `/sdd-fde-workflow review code` | any code change |
+    | `/sdd-fde-workflow review security` | auth, routes, data access, logging, uploads, secrets, infrastructure |
+    | `/sdd-fde-workflow review ux` | a screen or user flow changes |
+    | `/sdd-fde-workflow review qa` | tests or acceptance criteria change |
+    
+    ## During review
+    
+    - Answer every comment with the fix made or the reason for not making it. Ask the user before replying on their behalf.
+    - Push fixes as new commits, so reviewers can see what changed. Don't force-push once review has started.
+    - If a comment changes a requirement, update the spec too.
+    - Merge only when checks pass, comments are settled and the user says so. Then delete the branch.
+    
+
+TOOL CALL: Write
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\pr-guidelines\template.md
+    content: ## What and why
+    
+    <!-- One to three sentences: the problem, and what this PR does about it. -->
+    
+    **Covers:** <!-- e.g. REQ-01, F01-T01, F01-T02 -->
+    
+    ## Changes
+    
+    <!-- Main changes, grouped by area. Point out where reviewers should look first. -->
+    
+    ## How it was tested
+    
+    <!-- Commands and real results, e.g. `npm test` (42 passed). Say what was not run. -->
+    
+    ## Screenshots
+    
+    <!-- Before and after, for UI changes. Otherwise delete this section. -->
+    
+    ## Risks and rollout
+    
+    <!-- Breaking changes, migrations, new env vars or dependencies, how to roll back. Write "None" if there are none. -->
+    
+    ## Docs
+    
+    - [ ] Specs and design match the code (`docs/sdd/`)
+    - [ ] Finished tasks ticked in `tasks.md`
+    - [ ] Not needed: <!-- why -->
+    
+    ## Reviews
+    
+    <!-- Keep the rows that apply. Write "not run" if a review hasn't been done. -->
+    
+    | Review | Result |
+    |---|---|
+    | Code | |
+    | Security | |
+    | UX | |
+    | QA | |
+    
+
+TOOL CALL: Write
+    file_path: C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\pr\run.js
+    content: // Smoke test for pr-guidelines in a throwaway git repo with a planted problem.
+    const { spawn, execFileSync } = require('child_process');
+    const fs = require('fs'), path = require('path');
+    const [skill, root] = process.argv.slice(2);
+    const repo = path.join(root, 'repo-' + Date.now()), empty = path.join(root, 'empty-' + Date.now());
+    for (const d of [repo, empty]) fs.cpSync(skill, path.join(d, '.claude/skills/pr-guidelines'), { recursive: true });
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...a], { cwd: repo, stdio: 'pipe' });
+    const put = (f, s) => fs.writeFileSync(path.join(repo, f), s);
+    put('package.json', '{"name":"demo","scripts":{"test":"node --test"}}\n');
+    put('sum.js', 'exports.sum = (a, b) => a + b;\n');
+    git('init', '-b', 'main'); git('add', '.'); git('commit', '-m', 'Init');
+    git('checkout', '-b', 'feat/subtract');
+    put('sum.js', 'exports.sum = (a, b) => a + b;\nexports.sub = (a, b) => { console.log("debug", a, b); return a - b; };\n');
+    git('commit', '-am', 'F01: add subtraction');
+    
+    const flags = ['-p', '--model', 'haiku', '--tools', 'Read,Glob,Grep,Bash,Skill',
+      '--allowedTools', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(git branch:*)', 'Skill', '--permission-mode', 'dontAsk',
+      '--strict-mcp-config', '--setting-sources', 'project', '--no-session-persistence',
+      '--max-budget-usd', '0.30', '--output-format', 'stream-json', '--verbose'];
+    const run = (name, cwd, prompt) => new Promise((res) => {
+      const p = spawn('claude', flags, { cwd }); let out = '', err = '';
+      const t = setTimeout(() => p.kill(), 55000);
+      p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (err += d));
+      p.on('close', (code) => {
+        clearTimeout(t); const tools = []; let result = '(none) ' + err.slice(0, 200);
+        for (const l of out.split('\n')) { let j; try { j = JSON.parse(l); } catch { continue; }
+          if (j.type === 'assistant') for (const c of j.message.content) if (c.type === 'tool_use')
+            tools.push(c.name + ':' + String(c.input.command || c.input.skill || c.input.file_path || '').split(/[\\/]/).pop().slice(0, 60));
+          if (j.type === 'result') result = j.result || j.subtype; }
+        res(`##### ${name} [exit ${code}]\ntools: ${tools.join(' | ')}\n${String(result).slice(0, 2200)}\n`);
+      });
+      p.stdin.end(prompt);
+    });
+    Promise.all([
+      run('draft', repo, '/pr-guidelines'),
+      run('check', repo, '/pr-guidelines check'),
+      run('auto-trigger', repo, 'Write a PR description for this branch.'),
+      run('no git repo', empty, '/pr-guidelines'),
+    ]).then((r) => { console.log(r.join('\n')); console.log('commits after runs:\n' + git('log', '--oneline', '--all')); });
+    
+
+TOOL RESULT:
+    File created successfully at: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\pr-guidelines\SKILL.md (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+    File created successfully at: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\pr-guidelines\template.md (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+    File created successfully at: C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\pr\run.js (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+    This time I'll test it on real input: a throwaway git repo with a leftover debug line and no test for the new code. The four runs go in parallel.
+
+TOOL CALL: Bash
+    command: node "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/pr/run.js" "C:/Gen AI/ai-practioner sessions/ai-practioner-session5/.claude/skills/pr-guidelines" "C:/Users/<user>/AppData/Local/Temp/claude/s/486910390528/scratchpad/pr"
+    description: Test the PR skill in throwaway repos: draft, check, automatic use, and no git repo
+    timeout: 90000
+
+TOOL RESULT:
+    Command was manually backgrounded by user with ID: b5sd52r6q. Output is being written to: C:\Users\<user>\AppData\Local\Temp\claude\41b6f43acbf7a560\4211caa3-ba61-4e18-929b-4254a690fc50\tasks\b5sd52r6q.output.
+
+CLAUDE:
+    The PR guidelines skill is written, but its test is still running in the background, so I can't say it works yet. I'll report the results when it finishes, which should take about a minute.
+    
+    **What I made**
+    - [SKILL.md](.claude/skills/pr-guidelines/SKILL.md) has the rules for branches, PR size, commit messages, titles, descriptions, checks before opening and handling review comments.
+    - [template.md](.claude/skills/pr-guidelines/template.md) is the PR description template, used when the repo doesn't have its own.
+    
+    **How you'll use it**
+    - `/pr-guidelines check` compares your branch with the rules and changes nothing.
+    - `/pr-guidelines` runs the check, then drafts the title and description in chat.
+    - `/pr-guidelines open` does both, then asks you before pushing or opening the PR.
+    
+    Claude can also load this one by itself when you're working on a PR, unlike the workflow skill.
+    
+    **Where the rules come from:** I based them on `ai-practitioner-project`, including its `Area: what changed` titles, short-lived branches, `--no-verify` and no AI attribution. I added links to the new requirement and task IDs, and a guide of about 400 changed lines per PR. Change that number if your team uses a different one.
+    
+    It names the reviews that apply, such as `/sdd-fde-workflow review security`, but runs them only if you ask.
+    
+    This folder isn't a git repository yet, so you'll need to run `git init` before the skill has anything to check.
+
+USER:
+    now tell me how to use this sdd skill in steps
+
+CLAUDE:
+    Type one command per phase. Each phase writes its docs, gives you a summary and stops, so you can review before running the next one.
+    
+    **Before you start:** open this project in Claude Code and have your assignment brief ready as text or a file, such as `brief.md`.
+    
+    | Step | Type this | What you do |
+    |---|---|---|
+    | 1 | `/sdd-fde-workflow problem-discovery brief.md` | Answer questions about users, goals and limits |
+    | 2 | `/sdd-fde-workflow requirements` | Check the `REQ` list and priorities |
+    | 3 | `/sdd-fde-workflow architecture` | Choose the tech stack and review the decisions |
+    | 4 | `/sdd-fde-workflow global-design` | Open `docs/sdd/layout.html` in your browser |
+    | 5 | `/sdd-fde-workflow infrastructure` | Review the plan; nothing gets deployed |
+    | 6 | `/sdd-fde-workflow e2e-testing` | Check that the main user journeys are covered |
+    | 7 | `/sdd-fde-workflow scaffolding` | Check that the empty project runs |
+    | 8 | `/sdd-fde-workflow feature-planning` | Approve the feature list; it then writes five docs for each feature |
+    | 9 (optional) | `/sdd-fde-workflow implementation F01` | Review the code and tests, then repeat for `F02` and so on |
+    | 10 | `/sdd-fde-workflow final-validation` | Read the verdict and fix any blockers |
+    
+    **At any point**
+    - **See where you are:** `/sdd-fde-workflow` shows which docs exist and what's next.
+    - **Get a review:** `/sdd-fde-workflow review security` (or `ux`, `qa`, `code`). Add `use a subagent` for a separate reviewer.
+    - **Change a doc:** edit it yourself, or run its phase again. It asks before overwriting.
+    
+    **Tips**
+    - Take the most care over steps 1 and 2, because every later doc builds on them.
+    - Look for "Open questions" in each doc and settle them before moving on.
+    - You can start a new session between phases, since each phase reads the saved docs. Keep step 8 in one session.
+    - Run `git init` before step 7 so you can track changes and use `/pr-guidelines` during step 9.
+    
+    Start with step 1. The `pr-guidelines` test results haven't come back yet, and I'll share them when they do.
+
+[Background task: Background command "Test the PR skill in throwaway repos: draft, check, automatic use, and no git repo" completed (exit code 0)]
+
+TOOL CALL: Read
+    file_path: C:\Users\<user>\AppData\Local\Temp\claude\41b6f43acbf7a560\4211caa3-ba61-4e18-929b-4254a690fc50\tasks\b5sd52r6q.output
+
+TOOL RESULT:
+    1	##### draft [exit 0]
+    2	tools: Bash: 2>&1) | Glob: | Glob: | Read:template.md | Read:sum.js | Read:package.json | Read:HEAD | Read:subtract | Read:main | Read:COMMIT_EDITMSG
+    3	## PR check: `feat/subtract` → `main`
+    4	
+    5	I couldn't run git, lint, tests or the build here because this session has no shell tool. Everything below comes from reading the files and the git reflog. Treat the diff as inferred: the branch has one commit (`27920a1 F01: add subtraction`), and the change is the `sub` line in `sum.js`.
+    6	
+    7	**Blocking problems**
+    8	
+    9	1. **Debug output in the code.** `sum.js:2` has `console.log("debug", a, b)` inside `sub`. The rules say to keep debug output out of the PR. Remove it.
+    10	2. **No tests for the new behaviour.** `package.json` has `"test": "node --test"`, but the repo has no test file. Nothing covers `sub`, so rule 4 fails. Add a `node:test` file that covers `sub`.
+    11	3. **Tests not run.** I couldn't run `npm test`. Run it after the fixes and paste the real result into the PR.
+    12	
+    13	**Passing**
+    14	
+    15	- Branch name `feat/subtract` follows `<type>/<short-name>`. It was created from `main` at `6f311db`, which is still the head of `main`.
+    16	- Commit title `F01: add subtraction` fits the format: area, imperative, 20 characters.
+    17	- Size is about one line, well under 400.
+    18	- No `.env` files, secrets or attribution trailers found in the tree or the commit message.
+    19	- No `docs/sdd/` or `tasks.md` in the repo, so the Docs section is "not needed" for now.
+    20	- No `.github/pull_request_template.md`, so the skill's `template.md` applies.
+    21	
+    22	**Reviews that apply** (run only if you ask)
+    23	- Code review: yes, this is a code change.
+    24	- Security review: yes, the `console.log` is logging, which the rules list as a trigger.
+    25	- UX and QA: no screen changes. QA applies only if acceptance criteria change; none are visible here.
+    26	
+    27	## Draft title
+    28	
+    29	`F01: add subtraction`
+    30	
+    31	## Draft description
+    32	
+    33	```markdown
+    34	## What and why
+    35	
+    36	Adds `sub(a, b)` to `sum.js` so the project can subtract two numbers. [Why this is needed, e.g. which user need or requirement it serves.]
+    37	
+    38	**Covers:** [e.g. F01, F01-T01 — I don't have the REQ/task IDs; please supply them]
+    39	
+    40	## Changes
+    41	
+    42	- `sum.js`: new `sub` export, returns `a - b`.
+    43	- [New test file, e.g. `sum.test.js`]: covers `sub` [list the cases].
+    44	
+    45	Start review with `sum.js`; it's the only production change.
+    46	
+    47	## How it was tested
+    48	
+    49	- `npm test`: [result after the fixes
+    50	
+    51	##### check [exit 0]
+    52	tools: Bash:pull_request_template.md && echo present || echo absent) | Glob: | Read:HEAD | Read:HEAD | Read:sum.js | Read:package.json | Read:COMMIT_EDITMSG | Read:main
+    53	## PR check: `feat/subtract`
+    54	
+    55	I couldn't run `git diff`, `git status`, lint, tests or the build, because this session has no shell tool. The findings below come from reading the repo files and git metadata directly. Nothing was changed.
+    56	
+    57	**Problems**
+    58	
+    59	1. **Debug output in code (rule: no debug output).** `sum.js:2` adds `console.log("debug", a, b)` inside `exports.sub`. This needs to be removed before the PR.
+    60	2. **No tests for the new behaviour (rule: tests cover the changed behaviour).** `package.json` has `"test": "node --test"`, but the tree has no test files. `sub` is untested.
+    61	3. **Tests and lint not run (rule: run lint, type check, tests and build).** Nothing in `package.json` defines lint, type-check or build scripts. I could not run `npm test`, so the test result is "not run" (no shell).
+    62	
+    63	**Passing**
+    64	
+    65	- **Branch name:** `feat/subtract` follows `<type>/<short-name>`, and it was created from `main` at `6f311db`, which is still the head of `main`.
+    66	- **Commit title:** `F01: add subtraction` uses the feature-ID area, is imperative and is well under 72 characters.
+    67	- **Size:** the change appears to be a single line in `sum.js`, well under 400 lines. I couldn't run `git diff` to confirm this.
+    68	- **Secrets and env files:** none found in the working tree. The reflog author is a placeholder address, not a secret.
+    69	- **Attribution:** the last commit message (`.git/COMMIT_EDITMSG`) has no `Co-Authored-By` or "Generated with" lines.
+    70	
+    71	**Not checkable from here**
+    72	
+    73	- **Uncommitted files:** the git status at session start was clean. I couldn't check for changes since then.
+    74	- **Docs and `tasks.md`:** neither exists in the repo, so there is nothing to tick against F01. If the spec lives elsewhere, the ticks need checking there.
+    75	- **PR template:** `.github/pull_request_template.md` does not exist, so the skill's `template.md` would apply when drafting.
+    76	- **Reviews:** `/sdd-fde-workflow review code` applies because this is a code change. Run it only if you ask.
+    77	
+    78	**Next steps**
+    79	
+    80	1. Remove the `console.log` from `sum.js:2`.
+    81	2. Add a test for `sub` and run `npm test` in a shell, or confirm that the test runner works.
+    82	3. Re-run `/pr-guidelines draft` to get the title and description
+    83	
+    84	##### auto-trigger [exit 0]
+    85	tools: Skill:pr-guidelines | Bash:subtract | Glob: | Read:sum.js | Read:package.json | Read:template.md | Read:subtract
+    86	I couldn't run git in this session (no shell tool), so I worked from the working tree, which was clean at the start, and the commit log. I couldn't see the exact diff against `main`, so the description below is based on `sum.js` as it now stands. Please check it against `git diff main...feat/subtract` before opening the PR.
+    87	
+    88	**Title:** `F01: add subtraction`
+    89	
+    90	**Description:**
+    91	
+    92	```markdown
+    93	## What and why
+    94	
+    95	Adds `sub(a, b)` to `sum.js` so the module can subtract two numbers, as part of F01. [Add the reason, if it's more than "F01 needs subtraction".]
+    96	
+    97	**Covers:** [F01-T.. IDs, or REQ-.. if any]
+    98	
+    99	## Changes
+    100	
+    101	- `sum.js`: add `exports.sub = (a, b) => a - b`.
+    102	
+    103	Review first: `sub` currently also calls `console.log("debug", a, b)`. This must be removed before review (see below).
+    104	
+    105	## How it was tested
+    106	
+    107	Not run. No test file covers `sub`. [Add a test for `sub`, then list the `npm test` result, or explain why none is needed.]
+    108	
+    109	## Risks and rollout
+    110	
+    111	None. New export only; no dependencies, env vars or migrations.
+    112	
+    113	## Docs
+    114	
+    115	- [ ] Specs and design match the code (`docs/sdd/`): no `docs/sdd/` found in this repo. [Confirm, or tick if it doesn't apply.]
+    116	- [ ] Finished tasks ticked in `tasks.md`: no `tasks.md` found in this repo. [Confirm.]
+    117	- [ ] Not needed: [reason]
+    118	
+    119	## Reviews
+    120	
+    121	| Review | Result |
+    122	|---|---|
+    123	| Code | Not run |
+    124	```
+    125	
+    126	**Problems to fix before opening (per the PR guidelines):**
+    127	
+    128	1. **Debug output in `sub`.** `console.log("debug", a, b)` is leftover debug output and should be removed. This is the blocking issue.
+    129	2. **No test for `sub`.** `package.json` has `"test": "node --test"`, but I found no test files in the tree. Add a test for `sub` and run `npm test`.
+    130	3. **Missing IDs.** The "Covers" line needs the F01 task or requirement IDs. I couldn't find them in the repo.
+    131	4. **Docs.** `docs/sdd/` and `tasks.md` aren't in this repo, so the Docs checkboxes need your decision.
+    132	
+    133	Things that are already fine: the branch name `feat/subtract` follows `<type>/<short-name>`, the commit subject `F01: add subtraction` fits the title format, and the change is a couple of lines, well under the size limit.
+    134	
+    135	I haven't changed the branch, pushed anything or opened a PR. Do you want me to
+    136	
+    137	##### no git repo [exit 0]
+    138	tools: Bash:empty-1797932430730" && git rev-parse --is-inside-work-tree  | Glob:
+    139	There's no git repository in the working directory, so there's nothing to draft a PR from. I stopped without changing anything.
+    140	
+    141	- **Checked:** I looked for a `.git` folder in `C:\Users\<user>\AppData\Local\Temp\claude\s\486910390528\scratchpad\pr\empty-1797932430730` and found none. The environment info also says it is not a git repository. I couldn't run `git` directly because no shell tool is available in this session.
+    142	- **To continue:** point me at the project's repository, or run `git init` and commit your work there. Then `/pr-guidelines` can run `draft` (the default), which checks the branch and diff against the rules and writes the title and description in chat. Use `open` if you also want the branch pushed and the PR opened, after you confirm.
+    143	
+    144	commits after runs:
+    145	27920a1 F01: add subtraction
+    146	6f311db Init
+    147	
+    148	
+    149	[exited with code 0]
+    150
+
+CLAUDE:
+    The `pr-guidelines` test finished, and the skill works for checking and drafting. One part is still untested: my test setup blocked shell commands, so it never ran `git diff`, lint or tests itself. It worked from the files instead and said so in its reports.
+    
+    I used a throwaway repo with a leftover debug line and a new function that had no test:
+    
+    | Test | Result |
+    |---|---|
+    | `/pr-guidelines check` | Found both planted problems and changed nothing |
+    | `/pr-guidelines` | Drafted a title and description, and asked for the missing `REQ`/task IDs instead of inventing them |
+    | "Write a PR description for this branch" | Loaded the skill by itself and followed the template |
+    | Folder with no git repo | Said there was nothing to check and stopped |
+    
+    It marked tests as "not run" instead of claiming they passed, and none of the runs added commits.
+    
+    I didn't test `/pr-guidelines open`, because that needs a real GitHub repo. It's written to ask you before pushing or opening anything, so check that it does the first time you use it.
+    
+    Both skills are ready to use. When you have your brief, start with `/sdd-fde-workflow problem-discovery <brief or path>`.
+
+USER:
+    how i can review
+
+CLAUDE:
+    There are two ways: read each phase's docs yourself, or ask one of the built-in reviewers.
+    
+    **1. Review the docs yourself, after each phase**
+    1. Open the new files in `docs/sdd/`. For `layout.html`, double-click it to open it in your browser.
+    2. Ask yourself three things: is it correct, is anything missing, and did it assume something you never said?
+    3. Check the "Open questions" section and answer what you can.
+    4. Tell me what to change in plain words, such as "REQ-03 should be a Must" or "remove the reports feature".
+    5. Run the next phase once you're happy with it.
+    
+    **2. Ask a reviewer**
+    
+    | Type this | What it checks | Best time |
+    |---|---|---|
+    | `/sdd-fde-workflow review ux` | Screens, user flows, accessibility | After step 4, or once the UI is built |
+    | `/sdd-fde-workflow review security` | Login, permissions, data, secrets | After step 3 or 5, and after coding |
+    | `/sdd-fde-workflow review qa` | Missing or weak tests | After step 6 or 8, and after coding |
+    | `/sdd-fde-workflow review code` | Bugs, missing behaviour, code quality | After each feature in step 9 |
+    
+    - **Review one part:** add its name, such as `/sdd-fde-workflow review code F01`.
+    - **Get a separate opinion:** add `use a subagent`, so the reviewer isn't influenced by our conversation.
+    - **Fix the findings:** reviewers only report problems, listed by severity. Reply with something like "fix the high ones" to have them fixed.
+    
+    **Before a pull request:** run `/pr-guidelines check`.
+    
+    There's nothing to review for the assignment yet, because no phase has been run. If you meant reviewing the skills themselves, start with [the workflow's SKILL.md](.claude/skills/sdd-fde-workflow/SKILL.md) and [the PR guidelines' SKILL.md](.claude/skills/pr-guidelines/SKILL.md).
