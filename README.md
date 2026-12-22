@@ -4,6 +4,13 @@ A web app where an engineering team runs a production incident in one place: who
 
 Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4, PostgreSQL 18 and Prisma 7.
 
+## Plan
+
+The whole plan is in the [docs](docs) folder, under [docs/sdd](docs/sdd). It is the source of truth, so read the relevant part before building anything.
+
+- **Project-wide:** the problem statement, requirements, architecture decisions, technical plan, design, infrastructure plan, tasks and test plan, listed under [Documents](#documents).
+- **Feature-wise:** each feature has its own folder, `docs/sdd/features/<name>/`, with `spec.md`, `design.md`, `plan.md`, `tasks.md` and `test-cases.md`. The [Features](#features) table lists them.
+
 ## Status
 
 The design and feature plans are written. The code is a scaffold only: a home page, a health check, a lazy database client and the design tokens. The database schema has no models yet, and none of the features below is built. CI and infrastructure are planned but not set up.
