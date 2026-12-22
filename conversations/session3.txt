@@ -1,0 +1,624 @@
+================================================================================
+Session 3: sdd-fde-workflow requirements phase
+Session ID: 2cd91e75-13dc-41e5-bdbf-8deb61f003ec
+Started: 22 Dec 2026, 3:13:50 pm IST
+Last activity: 22 Dec 2026, 3:17:35 pm IST
+================================================================================
+
+USER:
+    /sdd-fde-workflow requirements
+
+[Skill instructions loaded]
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\.claude\skills\sdd-fde-workflow\phases\requirements.md
+
+TOOL RESULT:
+    1	# 2. Requirements
+    2	
+    3	**Goal:** turn the problem into requirements that can be tested.
+    4	**Needs:** `problem-statement.md`
+    5	**Creates:** `docs/sdd/requirements.md`
+    6	
+    7	## Steps
+    8	
+    9	1. Derive requirements from the goals. Each one links to a goal; if it can't, ask whether it belongs.
+    10	2. Write each as one observable behaviour. Split anything joined by "and".
+    11	3. Give each a priority (Must / Should / Could) and acceptance criteria that someone could pass or fail.
+    12	4. Add non-functional requirements only where they matter here: performance, security, privacy, accessibility, availability, cost. Use numbers the user has given or confirmed.
+    13	5. Ask about vague words ("fast", "secure", "easy"), conflicting requirements, and unclear roles, limits or edge cases.
+    14	
+    15	## Document outline
+    16	
+    17	- **Functional requirements**
+    18	
+    19	  | ID | Requirement | Goal | Priority | Acceptance criteria |
+    20	  |---|---|---|---|---|
+    21	  | REQ-01 | … | G1 | Must | Given … when … then … |
+    22	
+    23	- **Non-functional requirements:** same table, with `NFR-01` and a measurable target
+    24	- **Business rules and data:** only what the requirements rely on
+    25	- **Out of scope**
+    26	- **Open questions:** with the IDs they affect
+    27	
+    28	**Done when:** every goal has at least one requirement, and every Must has testable criteria.
+    29
+
+TOOL CALL: Glob
+    pattern: docs/**/*
+
+TOOL RESULT:
+    docs\sdd\problem-statement.md
+
+TOOL CALL: Read
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md
+
+TOOL RESULT:
+    1	# Problem statement: production incident response
+    2	
+    3	## Problem
+    4	
+    5	When production goes down, small and mid-sized engineering teams have no single place to see who is doing what, what is known to be broken and what has been tried. Responders lose time coordinating, stakeholders get late or inconsistent updates, and the record and follow-up actions are pieced together afterwards, if at all.
+    6	
+    7	## Users and stakeholders
+    8	
+    9	Target customer: engineering teams of roughly 10–100 engineers with no dedicated incident tooling or SRE function.
+    10	
+    11	| Who | What they need |
+    12	|---|---|
+    13	| Incident lead (whoever takes charge) | Declare the incident, get the right people in, assign roles and actions, keep the picture current |
+    14	| Responders (engineers) | See impact, current understanding, what has been tried and what they own |
+    15	| Internal stakeholders (leadership, support, other teams) | Timely, consistent status without interrupting responders; support relays it to customers |
+    16	| Engineering manager | A reliable postmortem and follow-up actions that get finished |
+    17	
+    18	Who decides on adoption and pays is not yet known (see Open questions).
+    19	
+    20	## Current workflow
+    21	
+    22	| Step | Today | Where it hurts |
+    23	|---|---|---|
+    24	| Raise the alarm | Someone posts in Slack or Teams | Unclear whether it is an incident, how severe, and who leads |
+    25	| Coordinate | Ad hoc threads and a video call | People duplicate work or wait; newcomers ask to be caught up |
+    26	| Understand the fault | Findings scattered across threads and the call | No shared view of impact, theories and attempted fixes |
+    27	| Communicate | Someone writes messages when asked or remembered | Updates are late or contradict each other; responders are interrupted |
+    28	| Track actions | Mentioned in chat or on the call | Owners are unclear and items are dropped |
+    29	| Document | Postmortem written by hand from memory and scrollback | Slow, incomplete, often skipped; follow-ups are not completed |
+    30	
+    31	## Goals
+    32	
+    33	The targets are the starting bar for the first version. No baseline has been measured.
+    34	
+    35	| ID | Goal | Measure of success |
+    36	|---|---|---|
+    37	| G1 | Get an incident organised quickly | Lead and key roles assigned within 5 minutes of declaring |
+    38	| G2 | Give everyone one shared, current picture of the incident | Proposed: a person joining late can state the impact, current understanding and owners within 2 minutes without asking a responder |
+    39	| G3 | Keep internal stakeholders informed | On major incidents, an update at least every 30 minutes |
+    40	| G4 | Keep a complete record and finish the follow-ups | Postmortem draft within 1 day of resolution; 90% of follow-up actions closed by their due date |
+    41	
+    42	## Scope
+    43	
+    44	**In scope (first version)**
+    45	- A web app that holds the incident record: declaring, severity, roles, current picture, actions, internal status updates, timeline, postmortem draft and follow-ups.
+    46	- Chat and calls stay where they are; people paste links or notes into the app.
+    47	
+    48	**Out of scope (first version)**
+    49	- Customer-facing public status page.
+    50	- Slack or Teams integration.
+    51	- Alerting, paging and on-call scheduling.
+    52	- Monitoring or automated diagnosis of the fault.
+    53	- Compliance certification.
+    54	
+    55	## Constraints
+    56	
+    57	- A few weeks of build by one person or a small team.
+    58	- A web app with minimal integrations.
+    59	
+    60	## Assumptions
+    61	
+    62	- Teams currently coordinate through chat, calls and hand-written postmortems.
+    63	- Internal-only status updates are enough for a first version.
+    64	- Teams will use a web app alongside their chat tool.
+    65	
+    66	## Risks
+    67	
+    68	| Risk | Effect | Possible mitigation |
+    69	|---|---|---|
+    70	| Responders do not update a second tool under pressure | The picture goes stale and G2, G3 fail | Make updates take seconds; give the upkeep to one role |
+    71	| The product shares the outage it is meant to manage | Unavailable when needed | Host it separately from the customer's production systems |
+    72	| Incidents are rare | The tool is unfamiliar when it matters; targets are slow to verify | Very little to learn; support practice incidents |
+    73	| Incident notes contain secrets or customer data | Sensitive data exposed | Restrict access by organisation; warn against pasting secrets |
+    74	| Established incident tools already cover this | Weak reason to switch | Stay simpler and quicker to adopt than they are |
+    75	
+    76	## Open questions
+    77	
+    78	1. Who is the first real team to try it, and who decides to adopt it?
+    79	2. How long do these steps take today (baseline for G1–G4)?
+    80	3. Which severity levels apply, and which count as "major" for the 30-minute update rule?
+    81	4. Is the 2-minute catch-up measure for G2 acceptable?
+    82	5. Are there hosting budget, data residency or retention limits?
+    83	6. Will the product be offered to several organisations, or run for one team?
+    84
+
+TOOL CALL: Glob
+    pattern: *
+
+TOOL RESULT:
+    .claude\skills\sdd-fde-workflow\phases\problem-discovery.md
+    .claude\skills\sdd-fde-workflow\phases\requirements.md
+    .claude\skills\sdd-fde-workflow\phases\architecture.md
+    .claude\skills\sdd-fde-workflow\phases\infrastructure.md
+    .claude\skills\sdd-fde-workflow\phases\e2e-testing.md
+    .claude\skills\sdd-fde-workflow\phases\scaffolding.md
+    .claude\skills\sdd-fde-workflow\phases\feature-planning.md
+    .claude\skills\sdd-fde-workflow\phases\implementation.md
+    .claude\skills\sdd-fde-workflow\phases\final-validation.md
+    .claude\skills\sdd-fde-workflow\reviewers\ux.md
+    .claude\skills\sdd-fde-workflow\reviewers\security.md
+    .claude\skills\sdd-fde-workflow\reviewers\qa.md
+    .claude\skills\sdd-fde-workflow\reviewers\code.md
+    .claude\skills\sdd-fde-workflow\SKILL.md
+    .claude\skills\sdd-fde-workflow\status.md
+    .claude\skills\sdd-fde-workflow\phases\global-design.md
+    .claude\skills\pr-guidelines\SKILL.md
+    .claude\skills\pr-guidelines\template.md
+    docs\sdd\problem-statement.md
+
+CLAUDE:
+    I've read the problem statement. Before writing the requirements, I need a few decisions it leaves open.
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "header": "Tenancy",
+        "question": "Will the first version of the incident response app serve one team only, or several separate organisations?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Several organisations (Recommended)",
+            "description": "Each has its own private data. Costs a bit more now, but separating data later is much harder."
+          },
+          {
+            "label": "One team only",
+            "description": "One deployment per team, no organisation sign-up or data separation. Quickest to build."
+          }
+        ]
+      },
+      {
+        "header": "Severity",
+        "question": "Which severity levels should an incident have, and which count as 'major' (needing a status update at least every 30 minutes)?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "3 levels, top 2 major (Recommended)",
+            "description": "SEV1 full outage, SEV2 serious degradation, SEV3 minor. SEV1 and SEV2 are major. Easy to choose under pressure."
+          },
+          {
+            "label": "3 levels, SEV1 major",
+            "description": "Same three levels, but only a full outage triggers the 30-minute rule."
+          },
+          {
+            "label": "4 levels, top 2 major",
+            "description": "Adds a SEV4 for low-impact issues. SEV1 and SEV2 are major."
+          }
+        ]
+      },
+      {
+        "header": "Access",
+        "question": "Who can change an incident, and who can only read it?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Member and viewer (Recommended)",
+            "description": "Members (engineers) declare and edit any incident; viewers (leadership, support) only read. Incident roles show responsibility and do not restrict editing."
+          },
+          {
+            "label": "Everyone can edit",
+            "description": "Any signed-in user can declare and edit. Simplest, but stakeholders could change the record by mistake."
+          },
+          {
+            "label": "Role-based per incident",
+            "description": "Only the people assigned to an incident can edit it; the lead controls severity and closure. Tighter, but slows people joining."
+          }
+        ]
+      },
+      {
+        "header": "Updates",
+        "question": "How should internal stakeholders (leadership, support) receive status updates? Slack and Teams integration is out of scope.",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Status page in app + email (Recommended)",
+            "description": "A read-only page inside the app, plus email to subscribers when an update is posted. Stakeholders need not keep checking."
+          },
+          {
+            "label": "In app only",
+            "description": "Stakeholders open the app to read updates. No email service needed, but they may still interrupt responders."
+          },
+          {
+            "label": "Copy to clipboard",
+            "description": "The app formats the update and the incident lead pastes it into chat by hand. No notifications to build."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "Will the first version of the incident response app serve one team only, or several separate organisations?"="One team only", "Which severity levels should an incident have, and which count as 'major' (needing a status update at least every 30 minutes)?"="3 levels, top 2 major (Recommended)", "Who can change an incident, and who can only read it?"="Member and viewer (Recommended)", "How should internal stakeholders (leadership, support) receive status updates? Slack and Teams integration is out of scope."="Status page in app + email (Recommended)". You can now continue with these answers in mind.
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "header": "Roles",
+        "question": "Goal G1 says the lead and key roles are assigned within 5 minutes of declaring. Which incident roles are the key ones?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Lead + communications (Recommended)",
+            "description": "Lead runs the incident; communications posts status updates. The lead can hold both on small incidents."
+          },
+          {
+            "label": "Lead, comms and scribe",
+            "description": "Adds a scribe who keeps the current picture and timeline up to date. More upkeep covered, but needs a third person."
+          },
+          {
+            "label": "Lead only",
+            "description": "Only a lead is required. Other work is tracked as actions with owners."
+          }
+        ]
+      },
+      {
+        "header": "Sign-in",
+        "question": "How should people sign in to the app?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Google sign-in, invited (Recommended)",
+            "description": "An admin invites people by email and they sign in with Google. No passwords to store. Assumes the team uses Google accounts."
+          },
+          {
+            "label": "Microsoft sign-in, invited",
+            "description": "Same, for teams on Microsoft 365."
+          },
+          {
+            "label": "Email and password",
+            "description": "Works for any team, but adds password reset and credential storage to build."
+          }
+        ]
+      },
+      {
+        "header": "Postmortem",
+        "question": "How should the postmortem draft be produced after an incident is resolved?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Assembled from record (Recommended)",
+            "description": "The app fills a template with the timeline, impact, attempted fixes and actions; people write the analysis. Predictable and no data leaves the app."
+          },
+          {
+            "label": "AI-written draft",
+            "description": "A language model writes the summary and analysis. Better first draft, but incident notes go to an external service and add cost."
+          },
+          {
+            "label": "Template now, AI later",
+            "description": "Ship the assembled template as Must and list AI drafting as out of scope for this version."
+          }
+        ]
+      },
+      {
+        "header": "Catch-up",
+        "question": "Is this an acceptable success measure for goal G2: a person joining late can state the impact, current understanding and owners within 2 minutes without asking a responder?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Accept it (Recommended)",
+            "description": "It is testable with a practice incident."
+          },
+          {
+            "label": "Tighten to 1 minute",
+            "description": "Needs a very compact summary view."
+          },
+          {
+            "label": "Relax to 5 minutes",
+            "description": "Easier to meet, weaker promise."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "Goal G1 says the lead and key roles are assigned within 5 minutes of declaring. Which incident roles are the key ones?"="Lead + communications (Recommended)", "How should people sign in to the app?"="Email and password", "How should the postmortem draft be produced after an incident is resolved?"="Assembled from record (Recommended)", "Is this an acceptable success measure for goal G2: a person joining late can state the impact, current understanding and owners within 2 minutes without asking a responder?"="Accept it (Recommended)". You can now continue with these answers in mind.
+
+TOOL CALL: AskUserQuestion
+    questions: [
+      {
+        "header": "Speed",
+        "question": "What size and speed should the first version be built and tested for?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "100 users, 5s refresh (Recommended)",
+            "description": "Up to 100 users, 30 active in one incident; others see a change within 5 seconds; pages load within 2 seconds."
+          },
+          {
+            "label": "100 users, 30s refresh",
+            "description": "Same size, but slower refresh is acceptable. Simpler to build."
+          },
+          {
+            "label": "300 users, 5s refresh",
+            "description": "Headroom for a larger company beyond the 10-100 engineer target."
+          }
+        ]
+      },
+      {
+        "header": "Uptime",
+        "question": "What availability should the app target? It must be hosted separately from the production systems whose outages it manages.",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "99.5% monthly (Recommended)",
+            "description": "About 3.6 hours of downtime a month. Achievable on a single managed host at low cost."
+          },
+          {
+            "label": "99.9% monthly",
+            "description": "About 43 minutes a month. Needs redundancy and more operational work."
+          },
+          {
+            "label": "No formal target",
+            "description": "Best effort only."
+          }
+        ]
+      },
+      {
+        "header": "Retention",
+        "question": "How long should incident records and postmortems be kept?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Indefinitely (Recommended)",
+            "description": "Past incidents stay searchable; no deletion jobs to build. Volume is small."
+          },
+          {
+            "label": "2 years",
+            "description": "Older records are deleted automatically."
+          },
+          {
+            "label": "1 year",
+            "description": "Shorter exposure if notes contain sensitive data."
+          }
+        ]
+      },
+      {
+        "header": "Extras",
+        "question": "Which of these should the first version include? Choose any.",
+        "multiSelect": true,
+        "options": [
+          {
+            "label": "Overdue-update reminder",
+            "description": "On a major incident, the app prompts the lead and communications owner when 30 minutes pass without an update (supports G3)."
+          },
+          {
+            "label": "Follow-up email reminders",
+            "description": "Email the owner when a follow-up action is due or overdue (supports G4)."
+          },
+          {
+            "label": "Practice incidents",
+            "description": "Run a drill, clearly marked, with no stakeholder emails, so the tool is familiar before a real outage."
+          },
+          {
+            "label": "Postmortem Markdown export",
+            "description": "Download or copy the postmortem to share or store elsewhere."
+          }
+        ]
+      }
+    ]
+
+TOOL RESULT:
+    Your questions have been answered: "What size and speed should the first version be built and tested for?"="100 users, 30s refresh", "What availability should the app target? It must be hosted separately from the production systems whose outages it manages."="No formal target", "How long should incident records and postmortems be kept?"="Indefinitely (Recommended)", "Which of these should the first version include? Choose any."="Overdue-update reminder, Follow-up email reminders, Practice incidents, Postmortem Markdown export". You can now continue with these answers in mind.
+
+TOOL CALL: Write
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\requirements.md
+    content: # Requirements: production incident response
+    
+    Source: [problem-statement.md](problem-statement.md). The first version serves **one team**.
+    
+    ## Roles
+    
+    | Term | Meaning |
+    |---|---|
+    | Member | Engineer. Declares and edits any incident |
+    | Viewer | Leadership, support and others. Reads only |
+    | Admin | A member who can also manage users |
+    | Incident lead | Member running an incident. Shows responsibility; does not restrict editing |
+    | Communications owner | Member posting status updates. May be the same person as the lead |
+    
+    ## Functional requirements
+    
+    ### Access
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-01 | An admin invites a user by email as a member or a viewer | G2 | Must | Given an admin, when they invite an address with a role, then that address gets a link to set a password and the account has that role |
+    | REQ-02 | A user signs in with email and password | G2 | Must | Given an active account, when the correct password is entered, then the user is signed in; a wrong password is refused without saying whether the email exists |
+    | REQ-03 | A user resets a forgotten password by email | G2 | Must | Given an active account, when a reset is requested, then a single-use, expiring link is emailed and sets a new password |
+    | REQ-04 | An admin deactivates a user | G2 | Must | Given a deactivated user, when they try to sign in or use an existing session, then access is refused; their past entries keep their name |
+    | REQ-05 | A viewer cannot change anything about an incident | G2 | Must | Given a viewer, when they attempt any change through the screens or the API, then it is refused |
+    
+    ### Organising an incident
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-06 | A member declares an incident with a title and severity | G1 | Must | Given a member, when they submit a title and a severity, then an open incident is created with no other fields required |
+    | REQ-07 | The member who declares an incident becomes its lead unless they name another member | G1 | Must | Given a new incident with no other lead chosen, then the declarer is shown as lead |
+    | REQ-08 | A member assigns or changes the lead | G1 | Must | Given an open incident, when another member is chosen, then they are shown as lead |
+    | REQ-09 | A member assigns or changes the communications owner | G1 | Must | Given an open incident, when a member (including the lead) is chosen, then they are shown as communications owner |
+    | REQ-10 | An open incident shows which key role is unfilled | G1 | Should | Given no communications owner, then the incident page says so until one is assigned |
+    | REQ-11 | A member changes an incident's severity | G1 | Must | Given an open incident, when severity changes, then the new level is shown and the change is on the timeline |
+    
+    ### Shared current picture
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-12 | A member records the incident's impact | G2 | Must | Given an open incident, when impact is saved, then everyone viewing the incident sees it |
+    | REQ-13 | A member records the current understanding of the fault | G2 | Must | As REQ-12, for current understanding |
+    | REQ-14 | A member records a fix that has been tried, with its outcome | G2 | Must | Given an open incident, when an attempt is added with outcome worked, did not work or unknown, then it is listed with author and time; the outcome can be changed later |
+    | REQ-15 | A member creates an action with an owner | G2 | Must | Given an open incident, when an action is saved with a member as owner, then it is listed as to do |
+    | REQ-16 | A member changes an action's status | G2 | Must | Given an action, when it is set to to do, in progress or done, then the list shows the new status |
+    | REQ-17 | One summary view shows impact, current understanding, roles and open actions with owners | G2 | Must | Given a practice incident, when a person who has not followed it opens the view, then they can state impact, understanding and owners within 2 minutes without asking a responder |
+    | REQ-18 | A member adds a note or link to the timeline | G2 | Must | Given an open incident, when a note or link is added, then it appears with author and time; links open |
+    | REQ-19 | The app records changes on the timeline automatically | G4 | Must | Given a change to severity, status, role, impact, understanding, attempted fix or action, or a posted status update, then a timeline entry shows what changed, who and when |
+    
+    ### Status updates
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-20 | A member posts a status update on an incident | G3 | Must | Given an open incident, when an update is posted, then it is listed with author and time |
+    | REQ-21 | A read-only status page lists open incidents with their latest update | G3 | Must | Given a signed-in viewer, when they open the page, then each open incident shows title, severity and latest update; recently resolved incidents show as resolved |
+    | REQ-22 | Subscribers receive each posted status update by email | G3 | Must | Given a subscribed user, when an update is posted on a real incident, then they get an email with the title, severity, update text and a link |
+    | REQ-23 | A user turns status emails on or off | G3 | Must | Given a user who turned emails off, when an update is posted, then they get none |
+    | REQ-24 | The lead and communications owner are prompted when a major incident's update is overdue | G3 | Should | Given an open SEV1 or SEV2, when 30 minutes pass since the last update (or since it became major, if later), then both see a prompt in the app until an update is posted |
+    
+    ### Resolution, record and follow-ups
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-25 | A member marks an incident resolved | G4 | Must | Given an open incident, when it is resolved, then the time is recorded and it leaves the open list |
+    | REQ-26 | A member reopens a resolved incident | G4 | Should | Given a resolved incident, when reopened, then it is open again with its record intact |
+    | REQ-27 | The app assembles a postmortem draft when an incident is resolved | G4 | Must | Given a resolved incident, then a draft exists with severity, duration, roles, impact, understanding, attempted fixes, actions, status updates and timeline, plus empty sections for root cause, what went well and what to improve |
+    | REQ-28 | A member edits the postmortem | G4 | Must | Given a draft, when text is edited and saved, then it persists; reopening and resolving again does not overwrite written text |
+    | REQ-29 | A member adds a follow-up action with an owner and a due date | G4 | Must | Given a postmortem, when a follow-up is saved without an owner or due date, then it is refused |
+    | REQ-30 | A member marks a follow-up done | G4 | Must | Given an open follow-up, when marked done, then the completion date is recorded |
+    | REQ-31 | A list shows follow-ups across all incidents | G4 | Must | Given follow-ups, then the list shows owner, due date and status, and marks overdue ones |
+    | REQ-32 | The owner of an unfinished follow-up is reminded by email | G4 | Should | Given an open follow-up on a real incident, then the owner gets one email on the due date and one the day after |
+    | REQ-33 | The app shows the share of follow-ups closed by their due date | G4 | Could | Given follow-ups past due, then the percentage completed on or before the due date is shown, excluding practice incidents |
+    | REQ-34 | A user finds past incidents by title, severity or practice flag | G4 | Should | Given resolved incidents, when the list is searched or filtered, then only matching incidents show |
+    | REQ-35 | A user exports a postmortem as Markdown | G4 | Should | Given a postmortem, when exported, then a Markdown file contains all its sections and follow-ups |
+    
+    ### Practice
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | REQ-36 | A member declares an incident as practice | G1 | Should | Given the practice option, then the incident is clearly marked on every screen where it appears and in exports |
+    | REQ-37 | Practice incidents send no status or follow-up email | G1 | Should | Given a practice incident, when updates are posted or follow-ups fall due, then no email is sent |
+    
+    ## Non-functional requirements
+    
+    | ID | Requirement | Goal | Priority | Acceptance criteria |
+    |---|---|---|---|---|
+    | NFR-01 | Changes reach other users without a manual reload | G2 | Must | With 30 users on one incident, a saved change appears for the others within 30 seconds |
+    | NFR-02 | Pages load quickly | G2 | Should | With 100 user accounts and 30 active on one incident, pages load within 2 seconds |
+    | NFR-03 | A save never silently overwrites another person's newer change | G2 | Must | Given two users editing the same field, when the second saves, then they are warned and no text is lost |
+    | NFR-04 | Incident data is available only to signed-in users | G2 | Must | A request without a valid session returns no incident data |
+    | NFR-05 | Credentials and traffic are protected | G2 | Must | Passwords are stored only as salted hashes; traffic uses HTTPS; repeated failed sign-ins are rate limited |
+    | NFR-06 | Users are warned not to paste secrets or customer data | G2 | Should | Free-text entry for notes and findings shows the warning |
+    | NFR-07 | The app does not depend on the team's production systems | G2 | Must | Its hosting, database and sign-in share nothing with the production systems it covers |
+    | NFR-08 | Incident records are kept indefinitely | G4 | Must | No job deletes incidents or postmortems; records survive restarts and redeploys |
+    
+    ## Business rules and data
+    
+    | Rule | Detail |
+    |---|---|
+    | Severity | SEV1: full outage. SEV2: serious degradation. SEV3: minor |
+    | Major incident | SEV1 or SEV2; an update is due at least every 30 minutes |
+    | Incident status | Open or resolved. A resolved incident can be reopened |
+    | Action vs follow-up | An action is work during the incident; a follow-up is work after it, and has a due date |
+    | Owners | Only members can hold a role, an action or a follow-up |
+    | Email subscription | On by default for every user |
+    | First admin | Created when the app is set up |
+    
+    ## Out of scope
+    
+    - Everything listed as out of scope in the [problem statement](problem-statement.md#scope).
+    - More than one team or organisation.
+    - AI-written postmortems.
+    - Google, Microsoft or other single sign-on.
+    - A formal availability target.
+    - Deleting incidents.
+    
+    ## Open questions
+    
+    | # | Question | Affects |
+    |---|---|---|
+    | 1 | Who is the first real team to try it, and who decides to adopt it? | All |
+    | 2 | How long do these steps take today (baseline for G1–G4)? | Success measures |
+    | 3 | Are there hosting budget or data residency limits? | NFR-07, NFR-08 |
+    | 4 | How often must data be backed up, and how much loss is acceptable? | NFR-08 |
+    | 5 | Must it work on phones? Is there an accessibility standard to meet? | All screens |
+    | 6 | Is there an email service the team already uses? | REQ-01, REQ-03, REQ-22, REQ-32 |
+    
+
+TOOL RESULT:
+    File created successfully at: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\requirements.md (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+    Written for: the people who will build the app and whoever approves its scope.
+    
+    I wrote [docs/sdd/requirements.md](docs/sdd/requirements.md) with 37 functional and 8 non-functional requirements, and each of G1–G4 is covered.
+    
+    **Defaults I chose, so please check them:**
+    - Whoever declares an incident becomes its lead unless they name someone else.
+    - An incident is either open or resolved, and can be reopened.
+    - An admin permission exists for inviting and deactivating users.
+    - Status emails are on by default.
+    - Follow-up reminders go out on the due date and the day after.
+    - The 2-second page load comes from the speed option you didn't pick, which had the same team size.
+    - The Must, Should and Could priorities are my proposal.
+    
+    **Scope:** 28 functional requirements are Must, which may be tight for one person in a few weeks. Email and password sign-in adds invites and password resets, and they need an email service, as status updates do. If time runs short, cut the Should and Could items first.
+    
+    **Open questions (in the doc):** first user and decision-maker, current baselines, hosting budget and data residency, backup frequency, phone and accessibility needs, and which email service to use.
+    
+    **Next phase:** `/sdd-fde-workflow architecture`
+    
+    Two things for you to decide:
+    
+    1. Should I update [the problem statement](docs/sdd/problem-statement.md) to match your answers? I would mark its questions on severity levels, the G2 measure and one team versus several as answered, remove "Proposed" from G2, and change "restrict access by organisation" to "restrict access to invited users".
+    
+    2. Would you like to share the requirements document with others using Coditas Share? That connector needs to be authorised first, in your claude.ai connector settings.
+
+USER:
+    yes, update the problem statement to match my answers
+
+TOOL CALL: Edit
+    replace_all: false
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md
+    old_string: Proposed: a person joining late
+    new_string: A person joining late
+
+TOOL CALL: Edit
+    replace_all: false
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md
+    old_string: Restrict access by organisation;
+    new_string: Restrict access to invited users;
+
+TOOL CALL: Edit
+    replace_all: false
+    file_path: c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md
+    old_string: 3. Which severity levels apply, and which count as "major" for the 30-minute update rule?
+    4. Is the 2-minute catch-up measure for G2 acceptable?
+    5. Are there hosting budget, data residency or retention limits?
+    6. Will the product be offered to several organisations, or run for one team?
+    new_string: 3. ~~Which severity levels apply, and which count as "major" for the 30-minute update rule?~~ Answered: SEV1, SEV2 and SEV3; SEV1 and SEV2 are major.
+    4. ~~Is the 2-minute catch-up measure for G2 acceptable?~~ Answered: yes.
+    5. Are there hosting budget or data residency limits? (Retention answered: records are kept indefinitely.)
+    6. ~~Will the product be offered to several organisations, or run for one team?~~ Answered: one team.
+
+TOOL RESULT:
+    The file c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+    The file c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+    The file c:\Gen AI\ai-practioner sessions\ai-practioner-session5\docs\sdd\problem-statement.md has been updated successfully. (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+    Written for: the same readers as before, the build team and whoever approves the scope.
+    
+    I updated [the problem statement](docs/sdd/problem-statement.md):
+    
+    - **Answered questions:** severity levels (3), the G2 measure (4) and one team versus several (6) are struck through with their answers.
+    - **G2:** "Proposed" is removed from its success measure.
+    - **Data risk:** the mitigation now says "restrict access to invited users".
+    - **Question 5:** I also noted that retention is answered (records are kept indefinitely). Hosting budget and data residency are still open.
+    
+    The next phase is `/sdd-fde-workflow architecture`.
