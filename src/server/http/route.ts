@@ -18,7 +18,8 @@ export function publicRoute<P = object>(
       assertSameOrigin(request);
       const params = await context.params;
       // No ID holds a null character, and PostgreSQL refuses to look one up.
-      if (JSON.stringify(params).includes("\\u0000")) throw notFound();
+      // A route without a dynamic segment has no params.
+      if (JSON.stringify(params ?? {}).includes("\\u0000")) throw notFound();
       return handler({ request, params, requestId });
     });
     response.headers.set("x-request-id", requestId);

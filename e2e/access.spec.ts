@@ -137,7 +137,8 @@ test("F01-TC31 F02-TC28 E2E-03 access removed during a session", async ({ browse
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(secondPage).toHaveURL(`/sign-in?next=${encodeURIComponent(incidentPath)}`);
   const saved = await getDb().incident.findUniqueOrThrow({ where: { id: incident.id } });
-  expect(saved).toMatchObject({ severity: "SEV2", revision: 2 });
+  // Revision 3 is the deactivation reaching the lead's incident; the refused save left no trace.
+  expect(saved).toMatchObject({ severity: "SEV2", severityVersion: 2, revision: 3 });
   await submitSignIn(secondPage, second.email);
   await expect(secondPage.getByText("Email or password is incorrect.")).toBeVisible();
 

@@ -12,7 +12,9 @@ const COLUMNS: Column<IncidentSummary>[] = [
     header: "Title",
     cell: ({ id, title, isPractice }) => (
       <div className="flex flex-wrap items-center gap-2">
-        <TextLink href={`/incidents/${id}`}>{title}</TextLink>
+        <TextLink href={`/incidents/${id}`} className="max-sm:wrap-anywhere">
+          {title}
+        </TextLink>
         {isPractice && <PracticeBadge />}
       </div>
     ),

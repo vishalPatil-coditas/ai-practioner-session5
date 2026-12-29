@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
+import { draftKey, useDraft } from "@/components/drafts/use-draft";
 import { FormField, SelectField } from "@/components/form-field";
 import { MemberPicker } from "@/components/member-picker";
 import { Alert } from "@/components/ui/alert";
@@ -21,6 +22,14 @@ export function DeclareForm({ currentUserId, members }: Props) {
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const { draft, setDraft, clear } = useDraft(draftKey(currentUserId, "new", "title"));
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  // Keeps what was typed before the page's script was ready.
+  useEffect(() => {
+    const typed = titleRef.current?.value;
+    if (typed) setDraft(typed);
+  }, [setDraft]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +49,10 @@ export function DeclareForm({ currentUserId, members }: Props) {
       }),
     );
     // Stays busy while the incident page loads, so it cannot be declared twice.
-    if (result.ok) return router.push(`/incidents/${result.data.incident.id}`);
+    if (result.ok) {
+      clear();
+      return router.push(`/incidents/${result.data.incident.id}`);
+    }
 
     setBusy(false);
     if (result.fields) setFields(result.fields);
@@ -56,7 +68,16 @@ export function DeclareForm({ currentUserId, members }: Props) {
       className="grid max-w-xl gap-4 rounded-lg border border-border bg-card p-4"
     >
       {error && <Alert>{error}</Alert>}
-      <FormField label="Title" name="title" autoComplete="off" required error={fields.title} />
+      <FormField
+        ref={titleRef}
+        label="Title"
+        name="title"
+        autoComplete="off"
+        required
+        value={draft?.text ?? ""}
+        onChange={(event) => setDraft(event.target.value)}
+        error={fields.title}
+      />
       <SelectField
         label="Severity"
         name="severity"

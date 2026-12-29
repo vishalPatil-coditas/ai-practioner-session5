@@ -4,6 +4,7 @@ import { assertRole, type Role } from "@/server/auth/roles";
 import type { CurrentUser } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { forbidden, invalid, notFound } from "@/server/http/errors";
+import { touchIncidentsForDeactivation } from "@/server/incidents/write";
 import { describeError, log } from "@/server/log";
 import { getMailer } from "@/server/mail/mailer";
 import { inviteEmail } from "@/server/mail/templates";
@@ -141,6 +142,7 @@ export function deactivateUser(actor: CurrentUser, id: string): Promise<ManagedU
     await tx.user.update({ where: { id }, data: { banned: true } });
     await tx.session.deleteMany({ where: { userId: id } });
     await deleteLinks(tx, id);
+    await touchIncidentsForDeactivation(tx, id);
     return findUser(tx, id);
   });
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAnnounce } from "@/components/announcer";
-import { apiFetch, jsonBody } from "@/components/api-client";
+import { apiFetch, jsonBody, MAIL_TIMEOUT_MS } from "@/components/api-client";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { type Column, DataList } from "@/components/data-list";
 import { Alert } from "@/components/ui/alert";
@@ -35,7 +35,11 @@ export function UsersPanel({ currentUserId, initialUsers }: Props) {
     if (busyId) return "Wait for the previous change to finish.";
     setBusyId(user.id);
     setError("");
-    const result = await apiFetch<ChangeResult>(`/api/users/${user.id}`, jsonBody("PATCH", body));
+    const result = await apiFetch<ChangeResult>(
+      `/api/users/${user.id}`,
+      jsonBody("PATCH", body),
+      MAIL_TIMEOUT_MS,
+    );
     setBusyId(null);
     if (!result.ok) return Object.values(result.fields ?? {})[0] ?? result.message;
 
