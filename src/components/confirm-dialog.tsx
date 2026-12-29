@@ -12,12 +12,16 @@ type Props = {
   description: string;
   confirmLabel: string;
   destructive?: boolean;
+  /** Anything to choose before confirming. */
+  children?: ReactNode;
+  onOpen?: () => void;
   /** Returns a message to show when it fails; the dialog then stays open. */
   onConfirm: () => Promise<string | void>;
 };
 
 export function ConfirmDialog(props: Props) {
   const { trigger, title, description, confirmLabel, destructive = false, onConfirm } = props;
+  const { children, onOpen } = props;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,6 +29,7 @@ export function ConfirmDialog(props: Props) {
   function changeOpen(next: boolean) {
     if (busy) return;
     setError("");
+    if (next) onOpen?.();
     setOpen(next);
   }
 
@@ -45,6 +50,7 @@ export function ConfirmDialog(props: Props) {
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-3 rounded-lg border border-border bg-card p-4">
           <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description>{description}</AlertDialog.Description>
+          {children}
           {error && <Alert>{error}</Alert>}
           <div className="flex flex-wrap justify-end gap-2">
             <AlertDialog.Cancel asChild>

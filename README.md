@@ -13,7 +13,7 @@ The whole plan is in the [docs](docs) folder, under [docs/sdd](docs/sdd). It is 
 
 ## Status
 
-The design and feature plans are written. F01 (access and users) is built: invites, sign-in, password reset, roles and user management. The Incidents and Status pages are placeholders until F02 and F05. CI and infrastructure are planned but not set up.
+The design and feature plans are written. F01 (access and users) is built: invites, sign-in, password reset, roles and user management. F02 (declare and organise) is built: declaring an incident, its severity and roles, the timeline, and the open and resolved lists. The Status page is a placeholder until F05. CI and infrastructure are planned but not set up.
 
 ## Needs
 
@@ -57,7 +57,7 @@ The app is at http://localhost:3000. Sign in with the `SEED_ADMIN_EMAIL` and `SE
 
 After changing `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` to add a migration and update the client.
 
-The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browser once with `npx playwright install chromium`.
+The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browsers once with `npx playwright install chromium webkit`.
 
 ## Layout
 
