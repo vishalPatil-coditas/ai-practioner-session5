@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
 import { draftKey, useDraft } from "@/components/drafts/use-draft";
 import { FormField, SelectField } from "@/components/form-field";
+import { SecretsWarning } from "@/components/free-text-area";
 import { MemberPicker } from "@/components/member-picker";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ export function DeclareForm({ currentUserId, members }: Props) {
         required
         value={draft?.text ?? ""}
         onChange={(event) => setDraft(event.target.value)}
+        hint={<SecretsWarning />}
         error={fields.title}
       />
       <SelectField

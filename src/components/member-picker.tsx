@@ -7,11 +7,14 @@ type Props = {
   /** A member's ID, or null when unfilled. */
   value: string | null;
   allowUnfilled?: boolean;
+  /** Shown while nothing is chosen, where a choice is required. */
+  placeholder?: string;
   onChange: (value: string | null) => void;
   error?: string;
 };
 
-export function MemberPicker({ label, members, value, allowUnfilled, onChange, error }: Props) {
+export function MemberPicker(props: Props) {
+  const { label, members, value, allowUnfilled, placeholder, onChange, error } = props;
   return (
     <SelectField
       label={label}
@@ -20,6 +23,7 @@ export function MemberPicker({ label, members, value, allowUnfilled, onChange, e
       onChange={(event) => onChange(event.target.value || null)}
     >
       {allowUnfilled && <option value="">Unfilled</option>}
+      {placeholder && <option value="">{placeholder}</option>}
       {members.map(({ id, name }) => (
         <option key={id} value={id}>
           {name}

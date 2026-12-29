@@ -5,10 +5,10 @@ import { useAnnounce } from "@/components/announcer";
 import type { ApiResult } from "@/components/api-client";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { readDraft, useDraft } from "@/components/drafts/use-draft";
+import { FreeTextArea } from "@/components/free-text-area";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { UnsavedText } from "@/components/unsaved-text";
 import { useVersionedSave, type Versioned } from "./use-versioned-save";
 import { isSaved, RESOLVED_MESSAGE } from "./versioned-save";
 
@@ -18,13 +18,17 @@ type Props = {
   current: Versioned<string>;
   canEdit: boolean;
   send(value: string, version: number): Promise<ApiResult<unknown>>;
+  /** In place of "No <label> recorded yet." */
+  emptyMessage?: string;
 };
 
 // Unlike break-words, wrap-anywhere also lets a grid item shrink around a long link.
 const textClass = "wrap-anywhere whitespace-pre-wrap";
 
 /** A block of text edited in place. What the user typed stays until it is saved or discarded. */
-export function EditableField({ label, draftKey, current, canEdit, send }: Props) {
+export function EditableField(props: Props) {
+  const { label, draftKey, current, canEdit, send } = props;
+  const { emptyMessage = `No ${label.toLowerCase()} recorded yet.` } = props;
   const id = useId();
   const announce = useAnnounce();
   const { draft, setDraft, clear } = useDraft(draftKey);
@@ -117,7 +121,7 @@ export function EditableField({ label, draftKey, current, canEdit, send }: Props
   const value = latest.value ? (
     <p className={textClass}>{latest.value}</p>
   ) : (
-    <p className="text-muted-foreground">No {label.toLowerCase()} recorded yet.</p>
+    <p className="text-muted-foreground">{emptyMessage}</p>
   );
 
   return (
@@ -130,13 +134,7 @@ export function EditableField({ label, draftKey, current, canEdit, send }: Props
         <>
           {value}
           {failure && <Alert>{failure}</Alert>}
-          {draft && (
-            <div className="grid justify-items-start gap-2 rounded-lg bg-muted p-3">
-              <p className="font-semibold">Your unsaved text</p>
-              <p className={textClass}>{draft.text}</p>
-              {discard("Discard", "Discard your unsaved text?")}
-            </div>
-          )}
+          {draft && <UnsavedText text={draft.text} busy={saving} onDiscard={close} />}
         </>
       )}
 
@@ -162,25 +160,17 @@ export function EditableField({ label, draftKey, current, canEdit, send }: Props
               <p className={textClass}>{state.theirs.value || "(empty)"}</p>
             </Alert>
           )}
-          <textarea
+          <FreeTextArea
             ref={textareaRef}
-            className={cn(controlClass, "min-h-24")}
+            className="min-h-24"
             rows={4}
             value={text}
             readOnly={saving}
             aria-labelledby={`${id}-label`}
-            aria-invalid={(rejected && state.kind === "error") || undefined}
-            aria-describedby={[`${id}-hint`, failure && `${id}-error`].filter(Boolean).join(" ")}
+            invalid={rejected && state.kind === "error"}
+            error={failure}
             onChange={(event) => change(event.target.value)}
           />
-          <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
-            Do not paste passwords, keys or customer data.
-          </p>
-          {failure && (
-            <div id={`${id}-error`}>
-              <Alert>{failure}</Alert>
-            </div>
-          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" busy={saving}>
               {state.kind === "conflict"

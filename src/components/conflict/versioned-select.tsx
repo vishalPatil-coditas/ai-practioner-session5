@@ -12,6 +12,8 @@ import { isSaved, RESOLVED_MESSAGE } from "./versioned-save";
 
 type Props<V extends string | null> = {
   label: string;
+  /** For where the label is clear to the eye without being shown. */
+  hideLabel?: boolean;
   /** A `null` value is an unfilled choice. */
   options: readonly { value: V; label: string }[];
   current: Versioned<V>;
@@ -22,7 +24,7 @@ type Props<V extends string | null> = {
 
 /** A drop-down that saves on change and asks before replacing someone else's newer choice. */
 export function VersionedSelect<V extends string | null>(props: Props<V>) {
-  const { label, options, current, send, revision } = props;
+  const { label, options, current, send, revision, hideLabel } = props;
   const id = useId();
   const announce = useAnnounce();
   const selectRef = useRef<HTMLSelectElement>(null);
@@ -68,7 +70,7 @@ export function VersionedSelect<V extends string | null>(props: Props<V>) {
   return (
     <div className="grid gap-2">
       <div className="grid gap-1">
-        <label htmlFor={id} className="font-semibold">
+        <label htmlFor={id} className={hideLabel ? "sr-only" : "font-semibold"}>
           {label}
         </label>
         <NativeSelect
