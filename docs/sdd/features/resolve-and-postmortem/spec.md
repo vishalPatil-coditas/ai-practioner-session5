@@ -20,7 +20,7 @@ Covers: REQ-25, REQ-26, REQ-27, REQ-28, REQ-35. Also applies REQ-05, REQ-19, REQ
 | AC5 | Reopening makes the incident open with its whole record intact. A SEV1 or SEV2 starts a new 30-minute update period from the reopen time | REQ-26, REQ-24 |
 | AC6 | Reopening an open incident is refused | REQ-26 |
 | AC7 | While resolved, every change to severity, roles, impact, understanding, attempted fixes, actions, notes and status updates is refused, including one sent at the same moment as the resolve | REQ-25, REQ-05 |
-| AC8 | A resolved incident shows no edit controls except Reopen and links to its postmortem. Text someone was typing when it was resolved is kept | REQ-25, NFR-03 |
+| AC8 | A resolved incident shows no edit controls except Reopen and links to its postmortem. The link stays while the incident is reopened. Text someone was typing when it was resolved is kept | REQ-25, NFR-03 |
 | AC9 | After resolving, the draft holds severity, duration, roles, impact, understanding, attempted fixes, actions, status updates, timeline and the four sections, empty | REQ-27 |
 | AC10 | Facts always show the current incident record. Duration runs from declaration to the latest resolution | REQ-27 |
 | AC11 | A member edits a section and the saved text persists | REQ-28 |

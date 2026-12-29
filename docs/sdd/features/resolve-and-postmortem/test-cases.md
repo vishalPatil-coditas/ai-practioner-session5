@@ -14,7 +14,7 @@ Related: [E2E-10, E2E-13 (export), E2E-09](../../testing/e2e-plan.md). Criteria:
 | F07-TC08 | REQ-26; AC6 | integration | Reopen an open incident | 409 `incident_open`; nothing changes |
 | F07-TC09 | REQ-25, REQ-05; AC7 | integration | Call every incident write route (severity, lead, comms owner, impact, understanding, attempt add and change, action add and change, note, status update) on a resolved incident | Each 409 `incident_resolved`; no rows and no `revision` change |
 | F07-TC10 | REQ-25; AC7 | integration | An incident write waits on the row while a resolve commits | The write is refused |
-| F07-TC11 | REQ-25, REQ-26; AC8 | e2e | Member opens a resolved incident | No edit controls except Reopen; postmortem link works; after Reopen, controls return |
+| F07-TC11 | REQ-25, REQ-26; AC8 | e2e | Member opens a resolved incident | No edit controls except Reopen; postmortem link works; after Reopen, controls return and the link still works |
 | F07-TC12 | NFR-03; AC8 | e2e | B is typing impact; A resolves | B's text stays with the resolved message; it can be saved after a reopen |
 | F07-TC13 | REQ-27; AC9 | integration | First resolve of a filled incident | One postmortem, four empty sections; the read returns every fact listed in AC9 |
 | F07-TC14 | REQ-27; AC9 | integration | Read and export before any resolve, and for an unknown id | 404 |

@@ -8,6 +8,7 @@ Global design: [../../design.md](../../design.md) (S05, S06). Behaviour: [spec.m
 |---|---|---|
 | S05 header | **Resolve** (open) or **Reopen** (resolved), members only, each with a confirm dialog | busy; refused because someone else did it first: refresh and say so |
 | S05 resolved | All edit controls and composers removed; link **View the postmortem** | Empty lists read "None recorded" |
+| S05 reopened | Edit controls return; the link **View the postmortem** stays, because the postmortem can still be edited | |
 | S05 open draft when resolved elsewhere | The editor stays with its text and says "This incident was resolved. Reopen it to save." Also applies to composers | Draft kept until saved or discarded |
 | S06 header | Back to the incident, title, severity, practice badge, status, **Export Markdown** | Skeleton; 404: "No postmortem yet. It is created when the incident is resolved." |
 | S06 facts | Declared, resolved, duration, lead, communications owner, impact, understanding; collapsed lists of attempted fixes, actions, status updates, timeline | Note: "Read from the incident record. To correct them, reopen the incident." |

@@ -166,7 +166,11 @@ test("F07-TC11 a resolved incident offers only Reopen and its postmortem", async
   await expect(main.getByRole("button", { name: "Add to timeline" })).toBeVisible();
   await expect(page.getByLabel("Status of: Roll back the deploy")).toBeVisible();
   await expect(page.getByLabel("Lead")).toBeVisible();
-  await expect(page.getByRole("link", { name: "View the postmortem" })).toHaveCount(0);
+  // It can still be edited while reopened, so the way to it stays, after a reload too.
+  await page.reload();
+  await page.getByRole("link", { name: "View the postmortem" }).click();
+  await expect(page).toHaveURL(`${path}/postmortem`);
+  await expect(page.getByRole("button", { name: "Edit summary" })).toBeVisible();
 });
 
 test("F07-TC12 text being typed when someone else resolves is kept and saved after a reopen", async ({

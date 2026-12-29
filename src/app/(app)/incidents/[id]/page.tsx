@@ -31,6 +31,8 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   const member = hasRole(user, "member");
   const canEdit = member && !resolved;
   const members = canEdit ? await listActiveMembers() : null;
+  // The first resolve creates it, in the same transaction as this entry.
+  const hasPostmortem = timeline.some((entry) => entry.type === "incident_resolved");
   const block = { incidentId: incident.id, userId: user.id, resolved };
   return (
     <LiveProvider
@@ -38,7 +40,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
       token={String(incident.revision)}
       checkOnMount
     >
-      <IncidentHeader incident={incident}>
+      <IncidentHeader incident={incident} hasPostmortem={hasPostmortem}>
         {member && <ResolveButton incidentId={incident.id} status={incident.status} />}
       </IncidentHeader>
       <JumpBar />

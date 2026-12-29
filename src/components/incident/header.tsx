@@ -7,11 +7,13 @@ import type { IncidentView } from "@/lib/incidents";
 
 type Props = {
   incident: IncidentView;
+  /** True from the first resolve on, also while the incident is reopened. */
+  hasPostmortem: boolean;
   /** What can be done to the incident as a whole. */
   children?: ReactNode;
 };
 
-export function IncidentHeader({ incident, children }: Props) {
+export function IncidentHeader({ incident, hasPostmortem, children }: Props) {
   const { id, title, severity, status, isPractice, declaredAt, resolvedAt } = incident;
   return (
     <header className="grid gap-2 rounded-lg border border-border bg-card p-4">
@@ -26,7 +28,7 @@ export function IncidentHeader({ incident, children }: Props) {
         Declared <Timestamp value={declaredAt} /> · Duration{" "}
         <Duration from={declaredAt} to={resolvedAt} />
       </p>
-      {status === "resolved" && (
+      {hasPostmortem && (
         <TextLink href={`/incidents/${id}/postmortem`}>View the postmortem</TextLink>
       )}
       <FreshnessIndicator />
