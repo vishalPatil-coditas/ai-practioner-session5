@@ -12,7 +12,8 @@ export type TimelineEntryType =
   | "action_added"
   | "action_status_changed"
   | "note"
-  | "link";
+  | "link"
+  | "status_update_posted";
 
 /** Call inside the transaction that makes the change the entry describes. */
 export async function addTimelineEntry(

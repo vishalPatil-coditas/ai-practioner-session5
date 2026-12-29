@@ -33,5 +33,7 @@ export function describeEntry(entry: TimelineView): string {
     case "note":
     case "link":
       return entry.details.text;
+    case "status_update_posted":
+      return "Status update posted";
   }
 }

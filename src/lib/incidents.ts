@@ -66,6 +66,7 @@ export type TimelineDetails = {
   };
   note: { text: string };
   link: { text: string };
+  status_update_posted: { updateId: string };
 };
 
 export type TimelineView = {

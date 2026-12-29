@@ -39,6 +39,7 @@ model User {
   attempts        Attempt[]
   ownedActions    Action[]        @relation("ActionOwner")
   createdActions  Action[]        @relation("ActionCreator")
+  statusUpdates   StatusUpdate[]
 }
 
 model Session {
@@ -135,9 +136,10 @@ model Incident {
   impactVersion        Int    @default(1)
   understandingVersion Int    @default(1)
 
-  timeline TimelineEntry[]
-  attempts Attempt[]
-  actions  Action[]
+  timeline      TimelineEntry[]
+  attempts      Attempt[]
+  actions       Action[]
+  statusUpdates StatusUpdate[]
 
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
@@ -194,6 +196,19 @@ model Action {
   createdBy   User         @relation("ActionCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt   DateTime     @default(now())
   version     Int          @default(1)
+
+  @@index([incidentId, createdAt])
+}
+
+/// Never edited or deleted.
+model StatusUpdate {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  body       String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
 
   @@index([incidentId, createdAt])
 }
