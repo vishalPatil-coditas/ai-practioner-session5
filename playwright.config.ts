@@ -41,8 +41,8 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testMatch: "declare.spec.ts",
-      grep: /E2E-04/,
+      testMatch: ["declare.spec.ts", "status-updates.spec.ts"],
+      grep: /E2E-(04|08)/,
       dependencies: ["empty-database"],
       use: { ...devices["iPhone 13"] },
     },
