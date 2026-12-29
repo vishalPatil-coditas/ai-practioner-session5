@@ -54,10 +54,15 @@ The app is at http://localhost:3000. Sign in with the `SEED_ADMIN_EMAIL` and `SE
 | `npm run services:up` / `npm run services:down` | Start or stop PostgreSQL and the mail catcher              |
 | `npm run db:migrate`                            | Apply the migrations                                       |
 | `npm run db:seed`                               | Create the first admin; does nothing if one exists         |
+| `npm run job`                                   | Retry unsent status emails (needs the services)            |
 
 After changing `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` to add a migration and update the client.
 
 The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browsers once with `npx playwright install chromium webkit`.
+
+## The scheduled job
+
+A status email is stored when its update is posted and sent right after. `npm run job` sends whatever is still unsent; production runs it every 5 minutes, so locally run it by hand. It logs what it sent, failed and cancelled and the age of the oldest unsent email, and exits with an error only if the run itself fails.
 
 ## Layout
 

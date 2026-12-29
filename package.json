@@ -20,6 +20,7 @@
     "services:down": "docker compose down",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "job": "tsx --env-file-if-exists=.env src/jobs/run.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "3.7.3",
+    "tsx": "4.23.16",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -52,7 +54,6 @@
     "prettier": "3.10.3",
     "prisma": "7.10.1",
     "tailwindcss": "4.3.5",
-    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

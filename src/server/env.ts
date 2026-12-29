@@ -17,6 +17,16 @@ const schema = z.object({
   SMTP_HOST: z.string().default("127.0.0.1"),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SIGNIN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+  /** Lower-case addresses or `@domain` entries. Empty means no restriction. */
+  EMAIL_ALLOWLIST: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((entry) => entry.trim().toLowerCase())
+        .filter(Boolean),
+    ),
 });
 
 export type Env = z.infer<typeof schema>;

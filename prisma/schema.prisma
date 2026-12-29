@@ -28,6 +28,7 @@ model User {
   banned        Boolean   @default(false)
   banReason     String?
   banExpires    DateTime?
+  statusEmails  Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
@@ -42,6 +43,7 @@ model User {
   statusUpdates   StatusUpdate[]
 
   postmortemEdits PostmortemSection[]
+  emailDeliveries EmailDelivery[]
 }
 
 model Session {
@@ -143,7 +145,8 @@ model Incident {
   actions       Action[]
   statusUpdates StatusUpdate[]
 
-  postmortem Postmortem?
+  postmortem      Postmortem?
+  emailDeliveries EmailDelivery[]
 
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
@@ -247,4 +250,26 @@ model PostmortemSection {
   updatedAt    DateTime             @updatedAt
 
   @@unique([postmortemId, key])
+}
+
+/// The email outbox. Never deleted.
+model EmailDelivery {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  incidentId   String
+  incident     Incident  @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  /// An EmailKind.
+  kind         String
+  dedupeKey    String    @unique
+  subject      String
+  body         String
+  attempts     Int       @default(0)
+  /// Set while a sender holds the row.
+  claimedUntil DateTime?
+  sentAt       DateTime?
+  cancelledAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([sentAt, cancelledAt, createdAt])
 }
