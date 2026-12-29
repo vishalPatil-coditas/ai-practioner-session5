@@ -66,6 +66,21 @@ describe("npm run job", () => {
     for (const row of await deliveries()) expect(row).toMatchObject({ attempts: 2 });
   });
 
+  it("sends what is waiting even when reminders cannot be queued, and reports the failure", async () => {
+    await postWithMailDown();
+    await getDb().$executeRaw`ALTER TABLE "FollowUp" RENAME TO "FollowUp_away"`;
+    try {
+      const { code, entries } = await runJob();
+      expect(code).toBe(1);
+      expect(entries).toContainEqual(
+        expect.objectContaining({ level: "error", message: "Reminders not queued" }),
+      );
+      expect(summary(entries)).toMatchObject({ sent: 3, failed: 0 });
+    } finally {
+      await getDb().$executeRaw`ALTER TABLE "FollowUp_away" RENAME TO "FollowUp"`;
+    }
+  });
+
   it("F06-TC15 logs counts and the oldest age, with no addresses or incident text", async () => {
     await postWithMailDown();
     const [allowed] = emails();
@@ -151,7 +166,10 @@ describe("npm run job", () => {
     for (const DATABASE_URL of ["postgresql://nobody:secret-pw@127.0.0.1:1/none", ""]) {
       const run = await runJob({ DATABASE_URL });
       expect(run.code).not.toBe(0);
-      expect(run.entries).toMatchObject([{ level: "error", message: "Job run failed" }]);
+      expect(run.entries).toMatchObject([
+        { level: "error", message: "Reminders not queued" },
+        { level: "error", message: "Job run failed" },
+      ]);
       expect(run.output).not.toContain("secret-pw");
     }
   });

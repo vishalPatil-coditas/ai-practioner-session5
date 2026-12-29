@@ -9,7 +9,14 @@ import { checkEnvOrExit } from "@/server/startup";
 checkEnvOrExit();
 
 try {
+  // On its own, so that a failure here does not hold back the emails already waiting.
   await queueFollowUpReminders();
+} catch (error) {
+  log("error", "Reminders not queued", describeError(error));
+  process.exitCode = 1;
+}
+
+try {
   const counts = await sendEmails();
   log("info", "Job run finished", {
     ...counts,
