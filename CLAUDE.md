@@ -2,7 +2,7 @@
 
 Incident response web app: one Next.js 16 (App Router) app in TypeScript serving UI and API, with PostgreSQL 18 and Prisma 7. Setup is in [README.md](README.md).
 
-**Current state:** F01 (access and users) is built: Better Auth, Zod, shadcn/ui, Playwright, the API conventions and the test helpers. Other features in `docs/sdd/` are plans until their `tasks.md` boxes are ticked. Check the code before assuming something is there.
+**Current state:** all nine features (F01 to F09) are built and tested. Hosting is not: there is no Dockerfile, infrastructure code, CI, deploy pipeline or schedule for `npm run job` yet (T-07 to T-10 in [tasks.md](docs/sdd/tasks.md)). Check the code before assuming something is there.
 
 ## Commands
 
