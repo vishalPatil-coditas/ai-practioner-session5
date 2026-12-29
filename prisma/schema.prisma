@@ -36,6 +36,9 @@ model User {
   ledIncidents    Incident[]      @relation("IncidentLead")
   ownedIncidents  Incident[]      @relation("IncidentCommsOwner")
   timelineEntries TimelineEntry[]
+  attempts        Attempt[]
+  ownedActions    Action[]        @relation("ActionOwner")
+  createdActions  Action[]        @relation("ActionCreator")
 }
 
 model Session {
@@ -127,7 +130,14 @@ model Incident {
   leadVersion       Int @default(1)
   commsOwnerVersion Int @default(1)
 
+  impact               String @default("")
+  understanding        String @default("")
+  impactVersion        Int    @default(1)
+  understandingVersion Int    @default(1)
+
   timeline TimelineEntry[]
+  attempts Attempt[]
+  actions  Action[]
 
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
@@ -144,4 +154,46 @@ model TimelineEntry {
   createdAt  DateTime @default(now())
 
   @@index([incidentId, createdAt, id])
+}
+
+enum AttemptOutcome {
+  worked
+  did_not_work
+  unknown
+}
+
+model Attempt {
+  id          String         @id @default(cuid())
+  incidentId  String
+  incident    Incident       @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  description String
+  outcome     AttemptOutcome
+  authorId    String
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt   DateTime       @default(now())
+  version     Int            @default(1)
+
+  @@index([incidentId, createdAt])
+}
+
+enum ActionStatus {
+  todo
+  in_progress
+  done
+}
+
+model Action {
+  id          String       @id @default(cuid())
+  incidentId  String
+  incident    Incident     @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  description String
+  ownerId     String
+  owner       User         @relation("ActionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  status      ActionStatus @default(todo)
+  createdById String
+  createdBy   User         @relation("ActionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime     @default(now())
+  version     Int          @default(1)
+
+  @@index([incidentId, createdAt])
 }

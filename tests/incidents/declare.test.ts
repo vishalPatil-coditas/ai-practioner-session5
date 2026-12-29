@@ -36,6 +36,10 @@ describe("declaring", () => {
       severityVersion: 1,
       leadVersion: 1,
       commsOwnerVersion: 1,
+      impact: "",
+      understanding: "",
+      impactVersion: 1,
+      understandingVersion: 1,
     });
   });
 
