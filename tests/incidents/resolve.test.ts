@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { SECTION_FIELDS } from "@/lib/postmortem";
 import { getDb } from "@/server/db";
 import { getIncident } from "@/server/incidents/queries";
 import { resetDb } from "../helpers/db";
 import { incidentData, list, patch } from "../helpers/incident-api";
 import { queuedOnIncident } from "../helpers/incident-lock";
 import { createTestIncident } from "../helpers/incidents";
+import { addAction, addAttempt } from "../helpers/picture-api";
+import { saveSection } from "../helpers/postmortem-api";
 import { reopen, resolve } from "../helpers/resolve-api";
+import { postUpdate } from "../helpers/status-api";
 import { createTestUser } from "../helpers/users";
 
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
@@ -29,16 +33,21 @@ const postmortems = () =>
 const entriesOfType = async (type: string) =>
   (await incidentData()).entries.filter((entry) => entry.type === type);
 
-/** There is no section save yet (F07-T06), so the text is written to the database. */
 async function writeSections() {
-  const sections = await getDb().postmortemSection.findMany();
-  for (const section of sections) {
-    await getDb().postmortemSection.update({
-      where: { id: section.id },
-      data: { body: `Written ${section.key}`, version: 2, updatedById: member.user.id },
+  for (const field of SECTION_FIELDS) {
+    const { status } = await saveSection(member.cookie, id, {
+      [field]: `Written ${field}`,
+      version: 1,
     });
+    expect(status).toBe(200);
   }
 }
+
+const records = async () => ({
+  attempts: await getDb().attempt.findMany(),
+  actions: await getDb().action.findMany(),
+  statusUpdates: await getDb().statusUpdate.findMany(),
+});
 
 describe("resolving", () => {
   it("F07-TC01 records the time and moves the incident to the resolved list", async () => {
@@ -131,9 +140,14 @@ describe("resolving", () => {
 describe("reopening", () => {
   it("F07-TC06 opens a SEV2 with its record intact and a new update period", async () => {
     await patch(member.cookie, id, { severity: "SEV2", version: 1 });
+    await addAttempt(member.cookie, id, { description: "Restart", outcome: "worked" });
+    await addAction(member.cookie, id, { description: "Watch", ownerId: other.user.id });
+    await postUpdate(member.cookie, id, { body: "Looking into it" });
     await resolve(member.cookie, id);
     await writeSections();
     const before = { row: await incidentRow(), written: await postmortems() };
+    const recorded = await records();
+    expect(Object.values(recorded).map((rows) => rows.length)).toEqual([1, 1, 1]);
     const { entries } = await incidentData();
 
     const start = Date.now();
@@ -152,6 +166,7 @@ describe("reopening", () => {
       revision: before.row.revision + 1,
     });
     expect(await postmortems()).toEqual(before.written);
+    expect(await records()).toEqual(recorded);
     expect((await incidentData()).entries).toEqual(expect.arrayContaining(entries));
   });
 

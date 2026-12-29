@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { formatSpan } from "@/lib/duration";
 
 const TICK_MS = 15_000;
 const MINUTE_MS = 60_000;
@@ -29,15 +30,6 @@ function age(ms: number): string {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
-function span(ms: number): string {
-  const minutes = Math.floor(ms / MINUTE_MS);
-  if (minutes < 1) return "under 1 min";
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ${minutes % 60} min`;
-  return `${Math.floor(hours / 24)} d ${hours % 24} h`;
-}
-
 /** Local 24-hour time and relative age, such as "14:32 · 8 min ago". */
 export function Timestamp({ value }: { value: string }) {
   const now = useNow();
@@ -54,5 +46,5 @@ export function Timestamp({ value }: { value: string }) {
 export function Duration({ from, to }: { from: string; to: string | null }) {
   const now = useNow();
   const end = to === null ? now : Date.parse(to);
-  return <span>{now !== null && end !== null && span(end - Date.parse(from))}</span>;
+  return <span>{now !== null && end !== null && formatSpan(end - Date.parse(from))}</span>;
 }

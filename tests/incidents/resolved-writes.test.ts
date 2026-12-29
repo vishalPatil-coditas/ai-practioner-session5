@@ -4,13 +4,18 @@ import { resetDb } from "../helpers/db";
 import { patch } from "../helpers/incident-api";
 import { queuedOnIncident } from "../helpers/incident-lock";
 import { createTestIncident } from "../helpers/incidents";
+import { addAction, addAttempt, addNote, patchAction, patchAttempt } from "../helpers/picture-api";
 import { reopen, resolve } from "../helpers/resolve-api";
+import { postUpdate } from "../helpers/status-api";
 import { createTestUser } from "../helpers/users";
 
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 type Send = () => Promise<{ status: number; body: unknown }>;
 /** Runs while the incident is open, so it can first create what its request changes. */
 type Write = (member: TestUser, id: string) => Send | Promise<Send>;
+
+const attempt = { description: "Restarted the pods", outcome: "unknown" };
+const action = (by: TestUser) => ({ description: "Watch the error rate", ownerId: by.user.id });
 
 /**
  * Every route that changes an open incident: a new one adds a line here. Each request must be
@@ -20,6 +25,26 @@ const writes: [string, Write][] = [
   ["severity", (by, id) => () => patch(by.cookie, id, { severity: "SEV1", version: 1 })],
   ["lead", (by, id) => () => patch(by.cookie, id, { leadId: other.user.id, version: 1 })],
   ["comms owner", (by, id) => () => patch(by.cookie, id, { commsOwnerId: by.user.id, version: 1 })],
+  ["impact", (by, id) => () => patch(by.cookie, id, { impact: "Payments fail", version: 1 })],
+  ["understanding", (by, id) => () => patch(by.cookie, id, { understanding: "DNS", version: 1 })],
+  ["attempt add", (by, id) => () => addAttempt(by.cookie, id, attempt)],
+  [
+    "attempt change",
+    async (by, id) => {
+      const attemptId = (await addAttempt(by.cookie, id, attempt)).body.attempt.id;
+      return () => patchAttempt(by.cookie, id, attemptId, { outcome: "worked", version: 1 });
+    },
+  ],
+  ["action add", (by, id) => () => addAction(by.cookie, id, action(by))],
+  [
+    "action change",
+    async (by, id) => {
+      const actionId = (await addAction(by.cookie, id, action(by))).body.action.id;
+      return () => patchAction(by.cookie, id, actionId, { status: "done", version: 1 });
+    },
+  ],
+  ["note", (by, id) => () => addNote(by.cookie, id, { text: "Errors are falling" })],
+  ["status update", (by, id) => () => postUpdate(by.cookie, id, { body: "Looking into it" })],
 ];
 
 let member: TestUser;
@@ -46,6 +71,15 @@ async function allRows() {
   return rows;
 }
 
+/** The rows a late write could change that the resolve itself leaves alone. */
+async function rowsResolveLeaves() {
+  const rows = await allRows();
+  for (const table of ["Incident", "TimelineEntry", "Postmortem", "PostmortemSection"]) {
+    delete rows[`"${table}"`];
+  }
+  return rows;
+}
+
 const refused = { status: 409, body: { error: { code: "incident_resolved" } } };
 
 describe("writes on a resolved incident", () => {
@@ -67,6 +101,7 @@ describe("writes on a resolved incident", () => {
     const row = () => getDb().incident.findUniqueOrThrow({ where: { id } });
     const entries = () => getDb().timelineEntry.count({ where: { incidentId: id } });
     const before = { row: await row(), entries: await entries() };
+    const untouched = await rowsResolveLeaves();
 
     const [resolved, late] = await queuedOnIncident(id, [() => resolve(member.cookie, id), send]);
 
@@ -82,5 +117,6 @@ describe("writes on a resolved incident", () => {
     });
     expect(after.resolvedAt).not.toBeNull();
     expect(await entries()).toBe(before.entries + 1);
+    expect(await rowsResolveLeaves()).toEqual(untouched);
   });
 });

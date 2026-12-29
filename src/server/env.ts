@@ -6,6 +6,15 @@ export function isLocalUrl(url: string): boolean {
   return LOCAL_HOSTS.has(new URL(url).hostname);
 }
 
+function isTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const schema = z.object({
   NODE_ENV: z.string().default("development"),
   APP_URL: z
@@ -27,6 +36,11 @@ const schema = z.object({
         .map((entry) => entry.trim().toLowerCase())
         .filter(Boolean),
     ),
+  /** Times in the postmortem export are shown in this zone. */
+  TEAM_TIME_ZONE: z
+    .string()
+    .default("UTC")
+    .refine(isTimeZone, "must be a time zone such as Asia/Kolkata"),
 });
 
 export type Env = z.infer<typeof schema>;

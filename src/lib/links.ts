@@ -3,7 +3,8 @@
 const WEB_ADDRESS = /^https?:\/\//i;
 /** Addresses a browser may run or open locally, and any other `scheme://`. */
 const OTHER_ADDRESS = /^(javascript|data|vbscript|file):|^[a-z][a-z0-9+.-]*:\/\//i;
-const WEB_ADDRESS_IN_TEXT = /(?<![a-z0-9+.-])https?:\/\/[^\s<>"]+/gi;
+/** Ends at a control character too: Markdown allows none inside `<...>`. */
+const WEB_ADDRESS_IN_TEXT = /(?<![a-z0-9+.-])https?:\/\/[^\s<>"\p{Cc}]+/giu;
 
 const OPENING_BRACKETS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 const SENTENCE_PUNCTUATION = ".,;:!?'\u2019\u201d\u00bb\u2026";
