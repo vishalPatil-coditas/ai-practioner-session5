@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { UnsavedText } from "@/components/unsaved-text";
 import { useVersionedSave, type Versioned } from "./use-versioned-save";
-import { isSaved, RESOLVED_MESSAGE } from "./versioned-save";
+import { isSaved, UNSAVED_RESOLVED_MESSAGE } from "./versioned-save";
 
 type Props = {
   label: string;
@@ -20,6 +20,8 @@ type Props = {
   send(value: string, version: number): Promise<ApiResult<unknown>>;
   /** In place of "No <label> recorded yet." */
   emptyMessage?: string;
+  /** Says why unsaved text can no longer be saved, also when no save was refused. */
+  incidentResolved?: boolean;
 };
 
 // Unlike break-words, wrap-anywhere also lets a grid item shrink around a long link.
@@ -117,7 +119,12 @@ export function EditableField(props: Props) {
     />
   );
 
-  const failure = resolved ? RESOLVED_MESSAGE : state.kind === "error" ? state.message : null;
+  const failure =
+    resolved || (props.incidentResolved && draft)
+      ? UNSAVED_RESOLVED_MESSAGE
+      : state.kind === "error"
+        ? state.message
+        : null;
   const value = latest.value ? (
     <p className={textClass}>{latest.value}</p>
   ) : (

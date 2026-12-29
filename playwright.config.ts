@@ -15,6 +15,7 @@ const env = {
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: process.env.SMTP_PORT ?? "1025",
   SIGNIN_MAX_FAILURES: "5",
+  TEAM_TIME_ZONE: "Asia/Kolkata",
 };
 Object.assign(process.env, env);
 
@@ -46,8 +47,10 @@ export default defineConfig({
         "current-picture.spec.ts",
         "status-updates.spec.ts",
         "status-emails.spec.ts",
+        "touch-targets.spec.ts",
+        "follow-ups.spec.ts",
       ],
-      grep: /E2E-0[4568]/,
+      grep: /E2E-0[4568]|touch targets|@phone/,
       dependencies: ["empty-database"],
       use: { ...devices["iPhone 13"] },
     },

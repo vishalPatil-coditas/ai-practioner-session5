@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
 import { RESOLVED_MESSAGE } from "@/components/conflict/versioned-save";
 import { VersionedSelect } from "@/components/conflict/versioned-select";
@@ -10,6 +10,7 @@ import { Timestamp } from "@/components/timestamp";
 import { Alert } from "@/components/ui/alert";
 import { type AttemptOutcome, type AttemptView, OUTCOME_LABELS } from "@/lib/current-picture";
 import { EntryForm } from "./entry-form";
+import { useLostSelect } from "./use-lost-select";
 
 type Props = {
   incidentId: string;
@@ -39,7 +40,7 @@ export function IncidentAttempts(props: Props) {
   } = useDraft(draftKey(userId, incidentId, "attempt-outcome"));
   const outcome = (chosenOutcome?.text ?? "unknown") as AttemptOutcome;
   // Kept here because a resolved incident takes the drop-downs, and what they said, away.
-  const [refused, setRefused] = useState(false);
+  const { lost, refused, setRefused, ...watchSelects } = useLostSelect(resolved);
 
   // Without the form or unsaved text there is nothing on screen to show or discard the choice.
   useEffect(() => {
@@ -58,12 +59,15 @@ export function IncidentAttempts(props: Props) {
       id="s-attempts"
       tabIndex={-1}
       aria-labelledby="attempts-title"
+      {...watchSelects}
       className="grid scroll-mt-20 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="attempts-title" className="text-lg font-semibold">
         Attempted fixes
       </h2>
-      {refused && resolved && <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>}
+      {(refused || (lost && !text)) && resolved && (
+        <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>
+      )}
       {attempts.length > 0 ? (
         <ul>
           {attempts.map(({ id, description, author, createdAt, version, ...attempt }) => (

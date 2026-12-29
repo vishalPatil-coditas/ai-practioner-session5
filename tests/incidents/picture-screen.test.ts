@@ -18,6 +18,7 @@ const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const WARNING = "Do not paste passwords, keys or customer data.";
+const UNSAVED = "This incident was resolved. Reopen it to save.";
 const key = draftKey("u1", "i1", "note");
 
 afterEach(() => {
@@ -122,13 +123,13 @@ describe("entry form", () => {
     const { rerender } = render(form());
     type("Rolled back");
     await press("Add to timeline");
-    expect(screen.getByRole("alert").textContent).toContain("This incident is resolved.");
+    expect(screen.getByRole("alert").textContent).toBe(UNSAVED);
     expect(router.refresh).toHaveBeenCalled();
 
     rerender(form(false, true));
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("Rolled back")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("Reopen it to make changes.");
+    expect(screen.getByRole("alert").textContent).toBe(UNSAVED);
 
     // Reopened: the text is back in the form, without the old refusal.
     rerender(form());

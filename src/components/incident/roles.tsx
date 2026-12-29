@@ -8,6 +8,7 @@ import { VersionedSelect } from "@/components/conflict/versioned-select";
 import { Alert } from "@/components/ui/alert";
 import { type IncidentView, type Person, type PersonRef, personLabel } from "@/lib/incidents";
 import { SeverityDialog } from "./severity-dialog";
+import { useLostSelect } from "./use-lost-select";
 
 type Props = {
   incident: IncidentView;
@@ -18,10 +19,10 @@ type Props = {
 export function IncidentRoles({ incident, members }: Props) {
   const { id, status, severity, lead, commsOwner } = incident;
   const unfilled = status === "open" ? "No communications owner yet." : "None recorded";
-  // Kept here because a resolved incident takes the controls, and what they said, away.
-  const [refused, setRefused] = useState(false);
   // An open severity dialog stays when a live update takes the controls away.
   const [choosing, setChoosing] = useState(false);
+  // Kept here because a resolved incident takes the controls, and what they said, away.
+  const { lost, refused, setRefused, ...watchSelects } = useLostSelect(status === "resolved");
 
   async function save(change: Record<string, unknown>) {
     const result = await apiFetch(`/api/incidents/${id}`, jsonBody("PATCH", change));
@@ -32,12 +33,15 @@ export function IncidentRoles({ incident, members }: Props) {
   return (
     <section
       aria-labelledby="roles-title"
+      {...watchSelects}
       className="grid gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="roles-title" className="text-lg font-semibold">
         Roles
       </h2>
-      {refused && status === "resolved" && <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>}
+      {(refused || lost) && status === "resolved" && (
+        <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>
+      )}
       <div className="grid items-start gap-4 sm:grid-cols-3">
         {members ? (
           <VersionedSelect<string>

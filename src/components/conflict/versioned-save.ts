@@ -11,6 +11,8 @@ export type SaveState<V> =
 export type Snapshot<V> = { state: SaveState<V>; newer: Versioned<V> | null };
 
 export const RESOLVED_MESSAGE = "This incident is resolved. Reopen it to make changes.";
+/** Shown with text that was typed but not saved. */
+export const UNSAVED_RESOLVED_MESSAGE = "This incident was resolved. Reopen it to save.";
 
 /** Also true when the server already holds our value, as after a retry that had applied. */
 export function isSaved(result: ApiResult<unknown>, mine: unknown): boolean {

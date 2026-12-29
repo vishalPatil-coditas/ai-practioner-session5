@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
 import { RESOLVED_MESSAGE } from "@/components/conflict/versioned-save";
 import { VersionedSelect } from "@/components/conflict/versioned-select";
-import { draftKey } from "@/components/drafts/use-draft";
+import { draftKey, useDraft } from "@/components/drafts/use-draft";
 import { MemberPicker } from "@/components/member-picker";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { type ActionStatus, type ActionView, STATUS_LABELS } from "@/lib/current
 import { type PersonRef, personLabel } from "@/lib/incidents";
 import { cn } from "@/lib/utils";
 import { EntryForm } from "./entry-form";
+import { useLostSelect } from "./use-lost-select";
 
 type Props = {
   incidentId: string;
@@ -33,9 +34,12 @@ export function IncidentActions(props: Props) {
   const { incidentId, userId, actions, members, resolved, revision } = props;
   const url = `/api/incidents/${incidentId}/actions`;
   const [ownerId, setOwnerId] = useState<string | null>(null);
-  // Kept here because a resolved incident takes the drop-downs, and what they said, away.
-  const [refused, setRefused] = useState(false);
   const [showDone, setShowDone] = useState(false);
+  const textKey = draftKey(userId, incidentId, "action");
+  // Unsaved text brings its own message.
+  const { draft: text } = useDraft(textKey);
+  // Kept here because a resolved incident takes the drop-downs, and what they said, away.
+  const { lost, refused, setRefused, ...watchSelects } = useLostSelect(resolved);
   // The action whose row has focus, which must not be hidden from under the user.
   const [held, setHeld] = useState<string | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -121,12 +125,15 @@ export function IncidentActions(props: Props) {
       id="s-actions"
       tabIndex={-1}
       aria-labelledby="actions-title"
+      {...watchSelects}
       className="grid scroll-mt-20 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="actions-title" className="text-lg font-semibold">
         Actions
       </h2>
-      {refused && resolved && <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>}
+      {(refused || (lost && !text)) && resolved && (
+        <Alert variant="warning">{RESOLVED_MESSAGE}</Alert>
+      )}
       {rows.length > 0 ? (
         <ul>{rows}</ul>
       ) : (
@@ -135,7 +142,7 @@ export function IncidentActions(props: Props) {
         </p>
       )}
       <EntryForm
-        draftKey={draftKey(userId, incidentId, "action")}
+        draftKey={textKey}
         label="New action"
         submitLabel="Add action"
         textField="description"

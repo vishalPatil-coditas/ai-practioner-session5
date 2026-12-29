@@ -6,6 +6,7 @@ import { CurrentPicture } from "@/components/incident/current-picture";
 import { IncidentHeader } from "@/components/incident/header";
 import { JumpBar } from "@/components/incident/jump-bar";
 import { NoteComposer } from "@/components/incident/note-composer";
+import { ResolveButton } from "@/components/incident/resolve-button";
 import { IncidentRoles } from "@/components/incident/roles";
 import { LiveProvider } from "@/components/live/live-provider";
 import { StatusUpdates } from "@/components/status/status-updates";
@@ -27,12 +28,19 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   const { incident, timeline, attempts, actions } = found;
   const updates = await listStatusUpdates(incident.id);
   const resolved = incident.status === "resolved";
-  const canEdit = hasRole(user, "member") && !resolved;
+  const member = hasRole(user, "member");
+  const canEdit = member && !resolved;
   const members = canEdit ? await listActiveMembers() : null;
   const block = { incidentId: incident.id, userId: user.id, resolved };
   return (
-    <LiveProvider url={`/api/incidents/${incident.id}/revision`} token={String(incident.revision)}>
-      <IncidentHeader incident={incident} />
+    <LiveProvider
+      url={`/api/incidents/${incident.id}/revision`}
+      token={String(incident.revision)}
+      checkOnMount
+    >
+      <IncidentHeader incident={incident}>
+        {member && <ResolveButton incidentId={incident.id} status={incident.status} />}
+      </IncidentHeader>
       <JumpBar />
       <div id="s-summary" tabIndex={-1} className="scroll-mt-20">
         <IncidentRoles incident={incident} members={members} />

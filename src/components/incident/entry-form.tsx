@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useAnnounce } from "@/components/announcer";
 import type { ApiResult } from "@/components/api-client";
-import { RESOLVED_MESSAGE } from "@/components/conflict/versioned-save";
+import { UNSAVED_RESOLVED_MESSAGE } from "@/components/conflict/versioned-save";
 import { readDraft, useDraft } from "@/components/drafts/use-draft";
 import { FreeTextArea } from "@/components/free-text-area";
 import { Alert } from "@/components/ui/alert";
@@ -37,7 +37,7 @@ export function EntryForm(props: Props) {
   if (!draft) return null;
   return (
     <div className="grid gap-2">
-      {props.resolved && <Alert>{RESOLVED_MESSAGE}</Alert>}
+      {props.resolved && <Alert>{UNSAVED_RESOLVED_MESSAGE}</Alert>}
       <UnsavedText text={draft.text} onDiscard={clear} />
     </div>
   );
@@ -101,7 +101,9 @@ function OpenForm(props: Props) {
       />
       {children?.(errors)}
       {failure && !failure.fields && (
-        <Alert>{failure.code === "incident_resolved" ? RESOLVED_MESSAGE : failure.message}</Alert>
+        <Alert>
+          {failure.code === "incident_resolved" ? UNSAVED_RESOLVED_MESSAGE : failure.message}
+        </Alert>
       )}
       <Button
         type="submit"

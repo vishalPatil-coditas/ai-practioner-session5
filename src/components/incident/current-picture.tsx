@@ -21,6 +21,7 @@ export function CurrentPicture({ incident, userId, canEdit }: Props) {
         draftKey={draftKey(userId, incident.id, field)}
         current={{ value: incident[field], version: incident[`${field}Version`] }}
         canEdit={canEdit}
+        incidentResolved={incident.status === "resolved"}
         send={(value, version) =>
           apiFetch(`/api/incidents/${incident.id}`, jsonBody("PATCH", { [field]: value, version }))
         }

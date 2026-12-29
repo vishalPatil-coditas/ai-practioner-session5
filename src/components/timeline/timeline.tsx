@@ -16,28 +16,34 @@ export function Timeline({ entries, children }: { entries: TimelineView[]; child
         Timeline
       </h2>
       {children}
-      <ol className="grid grid-cols-1 gap-3">
-        {entries.map((entry) => (
-          <li key={entry.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
-            <p
-              className={cn(
-                "wrap-anywhere whitespace-pre-wrap",
-                // A link on its own is something to tap.
-                entry.type === "link" && "[&_a]:inline-block [&_a]:py-2 sm:[&_a]:py-0",
-              )}
-            >
-              <LinkedText text={describeEntry(entry)} />
-            </p>
-            {(entry.type === "impact_changed" || entry.type === "understanding_changed") && (
-              <Change {...entry.details} />
-            )}
-            <p className="text-[13px] text-muted-foreground">
-              {entry.author.name} · <Timestamp value={entry.createdAt} />
-            </p>
-          </li>
-        ))}
-      </ol>
+      <TimelineList entries={entries} />
     </section>
+  );
+}
+
+export function TimelineList({ entries }: { entries: TimelineView[] }) {
+  return (
+    <ol className="grid grid-cols-1 gap-3">
+      {entries.map((entry) => (
+        <li key={entry.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
+          <p
+            className={cn(
+              "wrap-anywhere whitespace-pre-wrap",
+              // A link on its own is something to tap.
+              entry.type === "link" && "[&_a]:inline-block [&_a]:py-2 sm:[&_a]:py-0",
+            )}
+          >
+            <LinkedText text={describeEntry(entry)} />
+          </p>
+          {(entry.type === "impact_changed" || entry.type === "understanding_changed") && (
+            <Change {...entry.details} />
+          )}
+          <p className="text-[13px] wrap-anywhere text-muted-foreground">
+            {entry.author.name} · <Timestamp value={entry.createdAt} />
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
 

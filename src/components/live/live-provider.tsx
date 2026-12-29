@@ -29,11 +29,13 @@ type Props = {
   url: string;
   /** The token the page was rendered with. */
   token: string;
+  /** Also checks as soon as the page is shown, for one that Back can restore out of date. */
+  checkOnMount?: boolean;
   children: ReactNode;
 };
 
 /** Refreshes the server-rendered page when its data changes. Client state is kept. */
-export function LiveProvider({ url, token, children }: Props) {
+export function LiveProvider({ url, token, checkOnMount = false, children }: Props) {
   const router = useRouter();
   const announce = useAnnounce();
   const [status, setStatus] = useState<LiveStatus>(() => ({
@@ -62,8 +64,9 @@ export function LiveProvider({ url, token, children }: Props) {
       onStatus: setStatus,
     });
     poller.current = created;
+    if (checkOnMount) created.checkNow();
     return created.stop;
-  }, [url, router]);
+  }, [url, router, checkOnMount]);
 
   const checkNow = useCallback(() => poller.current?.checkNow(), []);
 
