@@ -167,6 +167,22 @@ describe("versioned save", () => {
     expect(t.latest()).toEqual({ value: "SEV1", version: 4 });
   });
 
+  it.each([
+    ["saved", "SEV1", saved, 4],
+    ["already the value", "SEV3", saved, 3],
+    ["already applied by an earlier try", "SEV1", conflicted("SEV1", 6), 6],
+  ])(
+    "F03-TC14 keeps the version of a value %s until the user begins again",
+    async (_name, value, result, version) => {
+      const t = setUp();
+      t.send.mockResolvedValueOnce(result).mockResolvedValue(saved);
+      await t.item.save(value);
+      t.refresh("SEV2", 9);
+      await t.item.save("SEV2");
+      expect(t.sent()[1]).toEqual(["SEV2", version]);
+    },
+  );
+
   it("F03-TC23 reports a resolved incident", async () => {
     const t = setUp();
     t.send.mockResolvedValue(failed(409, "incident_resolved", "This incident is resolved."));

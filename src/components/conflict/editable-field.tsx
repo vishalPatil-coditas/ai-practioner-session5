@@ -20,7 +20,8 @@ type Props = {
   send(value: string, version: number): Promise<ApiResult<unknown>>;
 };
 
-const textClass = "break-words whitespace-pre-wrap";
+// Unlike break-words, wrap-anywhere also lets a grid item shrink around a long link.
+const textClass = "wrap-anywhere whitespace-pre-wrap";
 
 /** A block of text edited in place. What the user typed stays until it is saved or discarded. */
 export function EditableField({ label, draftKey, current, canEdit, send }: Props) {

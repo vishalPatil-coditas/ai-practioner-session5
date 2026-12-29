@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
+import { disableUnloadWarning, setDraftOwner } from "@/components/drafts/use-draft";
 import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,11 +26,14 @@ export function SignInForm({ next }: { next: string | null }) {
     setError("");
     setFields(NO_ERRORS);
 
-    const result = await apiFetch<{ user: { role: Role } }>(
+    const result = await apiFetch<{ user: { id: string; role: Role } }>(
       "/api/auth/sign-in/email",
       jsonBody("POST", { email: form.get("email"), password: form.get("password") }),
     );
     if (result.ok) {
+      // Drafts kept from before the session ended stay, so leaving needs no warning.
+      disableUnloadWarning();
+      setDraftOwner(result.data.user.id);
       // A full load, so no page cached for another user is shown.
       window.location.assign(safeNextPath(next, landingPath(result.data.user.role)));
       return;

@@ -3,6 +3,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 export type Draft = { text: string; baseVersion?: number };
 
 const PREFIX = "draft:";
+/** Outside the prefix, so it is not itself a draft. */
+const OWNER_KEY = "draft-owner";
 const listeners = new Set<() => void>();
 // Only what sessionStorage would not take (full or blocked), so typing still shows.
 const unstored = new Map<string, string>();
@@ -58,6 +60,14 @@ export function clearAllDrafts(): void {
   draftKeys().forEach((key) => write(key, null));
 }
 
+/**
+ * Who signed in to this tab. Drafts another person left behind are kept for them, but raise no
+ * warning for someone who cannot see them.
+ */
+export function setDraftOwner(userId: string): void {
+  write(OWNER_KEY, userId);
+}
+
 /** For leaving to sign in again: the drafts are stored and will be there on return. */
 export function disableUnloadWarning(): void {
   warnOnUnload = false;
@@ -65,7 +75,9 @@ export function disableUnloadWarning(): void {
 
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (event) => {
-    if (warnOnUnload && draftKeys().length > 0) event.preventDefault();
+    const owner = readRaw(OWNER_KEY);
+    const own = owner === null ? PREFIX : `${PREFIX}${owner}:`;
+    if (warnOnUnload && draftKeys().some((key) => key.startsWith(own))) event.preventDefault();
   });
 }
 

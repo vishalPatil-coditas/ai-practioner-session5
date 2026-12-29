@@ -49,6 +49,18 @@ afterEach(() => {
 });
 
 describe("editable field", () => {
+  // jsdom has no layout: this holds the class that keeps a long link from widening a phone.
+  it("F03-T07 lets an unbroken string wrap in the saved value and unsaved text", async () => {
+    const link = `https://example.com/${"a".repeat(80)}`;
+    const { rerender } = render(field(link, 3));
+    expect(screen.getByText(link).className).toContain("wrap-anywhere");
+
+    await edit();
+    type(`${link}b`);
+    rerender(field(link, 3, false));
+    expect(screen.getByText(`${link}b`).className).toContain("wrap-anywhere");
+  });
+
   it("F03-TC09 leaves text, focus and editor alone when the page updates", async () => {
     const { rerender } = render(field("Slow", 3));
     await edit();

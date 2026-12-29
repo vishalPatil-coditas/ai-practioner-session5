@@ -115,16 +115,19 @@ test("shows the newer value when someone else saved first, and offers Retry afte
   await page.goto(`/incidents/${incident.id}`);
   const lead = roles(page).getByLabel("Lead");
   await expect(lead).toHaveValue(member.id);
+  await lead.focus();
   // Someone else's saves, behind the open page's back.
   await getDb().incident.update({
     where: { id: incident.id },
     data: { leadId: other.id, leadVersion: 2, severity: "SEV2", severityVersion: 2 },
   });
 
-  await lead.selectOption(other.id);
-  const alert = roles(page).getByRole("alert").filter({ hasText: /\w/ });
-  await expect(alert).toHaveText("Someone else changed this first.");
+  await lead.selectOption(member.id);
+  await expect(roles(page)).toContainText(
+    `Someone else changed this to ${other.name}. You chose ${member.name}.`,
+  );
   await expect(lead).toHaveValue(other.id);
+  await roles(page).getByRole("button", { name: "Keep theirs" }).click();
 
   await page.getByRole("button", { name: "Change severity" }).click();
   const dialog = page.getByRole("alertdialog");
@@ -136,17 +139,17 @@ test("shows the newer value when someone else saved first, and offers Retry afte
     data: { severity: "SEV3", severityVersion: 3 },
   });
   await dialog.getByRole("button", { name: "Confirm" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Someone else changed this. It is now SEV3.");
-  await expect(dialog.getByLabel("New severity")).toHaveValue("SEV1");
-  await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(dialog).toBeHidden();
+  await expect(roles(page)).toContainText("Someone else changed this to SEV3. You chose SEV1.");
+  await roles(page).getByRole("button", { name: "Use mine" }).click();
   await expect(severityOnScreen(page)).toContainText("SEV1");
 
   const url = `**/api/incidents/${incident.id}`;
   await page.route(url, (route) => route.abort());
   await lead.selectOption(member.id);
-  await expect(alert).toContainText("Could not reach the server.");
-  await expect(lead).toHaveValue(member.id);
+  const alert = roles(page).getByRole("alert").filter({ hasText: /\w/ });
+  await expect(alert).toContainText(`Could not save ${member.name}. Could not reach the server.`);
+  await expect(lead).toHaveValue(other.id);
   await page.unroute(url);
   await roles(page).getByRole("button", { name: "Retry" }).click();
   await expect(timeline(page).first()).toContainText(`to ${member.name}`);

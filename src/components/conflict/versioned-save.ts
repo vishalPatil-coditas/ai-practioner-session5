@@ -69,11 +69,11 @@ export function createVersionedSave<V>(initial: Options<V>) {
 
     const shown = newest(options.current, newer);
     // The server raises the version by one, unless the value was already this one.
+    const unchanged = result.ok && shown.version === version && shown.value === value;
     if (!result.ok) newer = result.current as Versioned<V>;
-    else if (shown.version !== version || shown.value !== value) {
-      newer = { value, version: version + 1 };
-    }
-    base = undefined;
+    else if (!unchanged) newer = { value, version: version + 1 };
+    // What the user has seen. A later change on screen counts only once they begin again.
+    base = result.ok ? (unchanged ? version : version + 1) : newer!.version;
     set({ kind: "saved" });
   }
 

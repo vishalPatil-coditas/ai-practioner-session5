@@ -94,6 +94,27 @@ describe("versioned select", () => {
     expect(send).toHaveBeenCalledWith("c", 3);
   });
 
+  it("F03-TC14 keeps the saved version for a later choice made without a new focus", async () => {
+    const { rerender } = render(select("a", 3));
+    await choose("c");
+    rerender(select("b", 5));
+    await act(async () => void fireEvent.change(field(), { target: { value: "a" } }));
+    expect(send).toHaveBeenLastCalledWith("a", 4);
+  });
+
+  it.each(["Enter", " ", "ArrowDown"])(
+    "F03-TC14 counts what is on screen as seen when %j opens a focused drop-down",
+    async (key) => {
+      const { rerender } = render(select("a", 3));
+      fireEvent.focus(field());
+      rerender(select("b", 4));
+      fireEvent.keyDown(field(), { key });
+      rerender(select("c", 5));
+      await act(async () => void fireEvent.change(field(), { target: { value: "a" } }));
+      expect(send).toHaveBeenCalledWith("a", 4);
+    },
+  );
+
   it("F03-TC14 clears an unfilled choice with null", async () => {
     render(select("a", 3));
     await choose("");

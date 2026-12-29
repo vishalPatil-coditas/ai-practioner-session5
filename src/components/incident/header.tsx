@@ -1,4 +1,5 @@
 import { PracticeBadge, SeverityBadge, StatusBadge } from "@/components/badges";
+import { FreshnessIndicator } from "@/components/live/freshness-indicator";
 import { Duration, Timestamp } from "@/components/timestamp";
 import type { IncidentView } from "@/lib/incidents";
 
@@ -11,11 +12,12 @@ export function IncidentHeader({ incident }: { incident: IncidentView }) {
         <StatusBadge status={status} />
         {isPractice && <PracticeBadge />}
       </div>
-      <h1 className="text-2xl font-semibold break-words">{title}</h1>
+      <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>
       <p className="text-muted-foreground">
         Declared <Timestamp value={declaredAt} /> · Duration{" "}
         <Duration from={declaredAt} to={resolvedAt} />
       </p>
+      <FreshnessIndicator />
     </header>
   );
 }
