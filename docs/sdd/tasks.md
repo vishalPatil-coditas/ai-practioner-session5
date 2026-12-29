@@ -5,8 +5,8 @@ Feature tasks are added in feature planning. See [plan.md](plan.md).
 ## M1 Foundation
 
 - [ ] T-01 Set up the Next.js app, linting, tests and local PostgreSQL and mail catcher (covers ADR-01, ADR-02; depends on: none)
-- [ ] T-02 Create the database schema, migrations and first-admin seed (covers REQ-01, NFR-08, ADR-02; depends on: T-01)
-- [ ] T-03 Set up Better Auth and prove invite link, reset, deactivation and rate limiting (covers REQ-01, REQ-02, REQ-03, REQ-04, NFR-05, ADR-03; depends on: T-02)
+- [x] T-02 Create the database schema, migrations and first-admin seed (covers REQ-01, NFR-08, ADR-02; depends on: T-01)
+- [x] T-03 Set up Better Auth and prove invite link, reset, deactivation and rate limiting (covers REQ-01, REQ-02, REQ-03, REQ-04, NFR-05, ADR-03; depends on: T-02)
 - [ ] T-04 Build the domain service and API conventions: role checks, validation, errors, timeline, version conflicts (covers REQ-05, REQ-19, NFR-03, NFR-04, ADR-06, ADR-07; depends on: T-03)
 - [ ] T-07 Create the separate AWS account, verify a sending domain and request SES production access (covers NFR-07, ADR-04, ADR-08; depends on: none)
 - [ ] T-08 Define infrastructure as code: ECS Express Mode service, RDS with backups and deletion protection, secrets, HTTPS (covers NFR-05, NFR-07, NFR-08, ADR-04; depends on: T-07)

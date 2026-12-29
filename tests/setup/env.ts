@@ -8,6 +8,6 @@ Object.assign(process.env, {
   MAIL_TRANSPORT: "smtp",
   MAIL_FROM: "Incident Response <noreply@example.com>",
   SMTP_HOST: "127.0.0.1",
-  SMTP_PORT: "1025",
+  SMTP_PORT: process.env.SMTP_PORT ?? "1025",
   SIGNIN_MAX_FAILURES: "5",
 });

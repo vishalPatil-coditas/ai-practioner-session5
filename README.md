@@ -13,7 +13,7 @@ The whole plan is in the [docs](docs) folder, under [docs/sdd](docs/sdd). It is 
 
 ## Status
 
-The design and feature plans are written. The code is a scaffold only: a home page, a health check, a lazy database client and the design tokens. The database schema has no models yet, and none of the features below is built. CI and infrastructure are planned but not set up.
+The design and feature plans are written. F01 (access and users) is built: invites, sign-in, password reset, roles and user management. The Incidents and Status pages are placeholders until F02 and F05. CI and infrastructure are planned but not set up.
 
 ## Needs
 
@@ -26,10 +26,12 @@ The design and feature plans are written. The code is a scaffold only: a home pa
 npm ci
 cp .env.example .env
 npm run services:up
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
-The app is at http://localhost:3000 and the health check at http://localhost:3000/api/health.
+The app is at http://localhost:3000. Sign in with the `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from `.env`; invites and resets arrive in the mail catcher. The health check is at http://localhost:3000/api/health.
 
 | Service             | Address               |
 | ------------------- | --------------------- |
@@ -39,18 +41,23 @@ The app is at http://localhost:3000 and the health check at http://localhost:300
 
 ## Commands
 
-| Command                                         | Does                                               |
-| ----------------------------------------------- | -------------------------------------------------- |
-| `npm run dev`                                   | Start the development server                       |
-| `npm run build`                                 | Generate the Prisma client and build               |
-| `npm start`                                     | Start the built app                                |
-| `npm run lint`                                  | ESLint                                             |
-| `npm run typecheck`                             | Generate Prisma client and route types, then `tsc` |
-| `npm test`                                      | Vitest (needs no database yet)                     |
-| `npm run format` / `npm run format:check`       | Prettier                                           |
-| `npm run services:up` / `npm run services:down` | Start or stop PostgreSQL and the mail catcher      |
+| Command                                         | Does                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| `npm run dev`                                   | Start the development server                               |
+| `npm run build`                                 | Generate the Prisma client and build                       |
+| `npm start`                                     | Start the built app                                        |
+| `npm run lint`                                  | ESLint                                                     |
+| `npm run typecheck`                             | Generate Prisma client and route types, then `tsc`         |
+| `npm test`                                      | Vitest (needs the services running)                        |
+| `npm run test:e2e`                              | Playwright against a production build (needs the services) |
+| `npm run format` / `npm run format:check`       | Prettier                                                   |
+| `npm run services:up` / `npm run services:down` | Start or stop PostgreSQL and the mail catcher              |
+| `npm run db:migrate`                            | Apply the migrations                                       |
+| `npm run db:seed`                               | Create the first admin; does nothing if one exists         |
 
-After changing `prisma/schema.prisma`, run `npx prisma generate`.
+After changing `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` to add a migration and update the client.
+
+The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browser once with `npx playwright install chromium`.
 
 ## Layout
 
@@ -58,8 +65,9 @@ After changing `prisma/schema.prisma`, run `npx prisma generate`.
 | ------------- | ----------------------------------------------- |
 | `src/app/`    | Next.js App Router pages and API route handlers |
 | `src/server/` | Server-only code                                |
-| `prisma/`     | Prisma schema (migrations will go here)         |
+| `prisma/`     | Prisma schema, migrations and seed              |
 | `tests/`      | Vitest tests                                    |
+| `e2e/`        | Playwright tests                                |
 | `docs/sdd/`   | Requirements, design, plans and feature specs   |
 | `.claude/`    | Claude Code skills for this project             |
 

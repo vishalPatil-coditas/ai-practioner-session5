@@ -7,3 +7,8 @@ coverage/
 .env
 .env.*
 !.env.example
+test-results/
+playwright-report/
+
+# Written by `next dev` on every run.
+AGENTS.md
