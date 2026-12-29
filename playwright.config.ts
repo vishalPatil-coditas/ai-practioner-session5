@@ -35,16 +35,28 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: "empty-lists.spec.ts",
+      testIgnore: ["empty-lists.spec.ts", "mail-outage.spec.ts"],
       dependencies: ["empty-database"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "phone",
-      testMatch: ["declare.spec.ts", "current-picture.spec.ts", "status-updates.spec.ts"],
+      testMatch: [
+        "declare.spec.ts",
+        "current-picture.spec.ts",
+        "status-updates.spec.ts",
+        "status-emails.spec.ts",
+      ],
       grep: /E2E-0[4568]/,
       dependencies: ["empty-database"],
       use: { ...devices["iPhone 13"] },
+    },
+    // Runs last and alone: while it makes sending fail, no other test could send mail.
+    {
+      name: "mail-outage",
+      testMatch: "mail-outage.spec.ts",
+      dependencies: ["chromium", "phone"],
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {

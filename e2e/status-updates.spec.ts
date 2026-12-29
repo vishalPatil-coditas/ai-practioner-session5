@@ -1,12 +1,19 @@
-// There is no composer yet, so updates are posted through the API.
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { getDb } from "@/server/db";
-import { createNamedUser, createTestIncident } from "./helpers/incidents";
-import { newPerson, signIn } from "./helpers/users";
+import {
+  createNamedUser,
+  createTestIncident,
+  postThroughComposer,
+  statusUpdates,
+  timeline,
+} from "./helpers/incidents";
+import { resolveTestIncident } from "../tests/helpers/incidents";
+import { newPerson, signIn, submitSignIn } from "./helpers/users";
 
 /** The longest a change may take to show up (NFR-01). */
 const LIVE = { timeout: 30_000 };
 const OVERDUE_API = "**/api/me/overdue-updates";
+const WARNING = "Do not paste passwords, keys or customer data.";
 
 type NamedUser = Awaited<ReturnType<typeof createNamedUser>>;
 
@@ -30,6 +37,23 @@ const postUpdate = (page: Page, incidentId: string, body: string) =>
 const card = (page: Page, title: string) => page.getByRole("article").filter({ hasText: title });
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
+
+const composer = (page: Page) => page.getByRole("textbox", { name: "New update" });
+
+/** The composer has focus and is on screen, and its block's heading is clear of any sticky bar. */
+async function expectComposerReady(page: Page) {
+  await expect(composer(page)).toBeFocused();
+  await expect(composer(page)).toBeInViewport({ ratio: 1 });
+  const bar = page.getByRole("navigation", { name: "Jump to section" });
+  if (!(await bar.isVisible())) return;
+  await expect
+    .poll(async () => {
+      const { y, height } = (await bar.boundingBox())!;
+      const heading = statusUpdates(page).getByRole("heading", { name: "Status updates" });
+      return (await heading.boundingBox())!.y - y - height;
+    })
+    .toBeGreaterThanOrEqual(0);
+}
 
 /** Marks the document, to tell later that it was not loaded again. */
 const mark = (page: Page) => page.evaluate(() => Object.assign(window, { sameDocument: true }));
@@ -84,6 +108,154 @@ test("F05-TC09 E2E-08 a viewer reads the status page", async ({ browser }) => {
   await page.getByRole("link", { name: real.title }).click();
   await expect(page).toHaveURL(`/incidents/${real.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(real.title);
+});
+
+test("F05-TC04 a posted update reaches someone who has the incident open", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const member = await createNamedUser("Mia");
+  const viewer = await createNamedUser("Vic", "viewer");
+  const incident = await createTestIncident(member, { title: `Imports ${member.id.slice(-6)}` });
+  const path = `/incidents/${incident.id}`;
+  const watching = await personAt(browser, viewer, path);
+  await expect(statusUpdates(watching)).toContainText("None recorded");
+  await expect(statusUpdates(watching).locator("form, textarea, button")).toHaveCount(0);
+  await mark(watching);
+
+  const author = await personAt(browser, member, path);
+  await expect(statusUpdates(author)).toContainText(
+    "No status update yet. Post the first one above.",
+  );
+  await postThroughComposer(author, "Imports are queued; nothing is lost.");
+  await postThroughComposer(author, "Imports are running again.");
+
+  for (const page of [author, watching]) {
+    const items = statusUpdates(page).getByRole("listitem");
+    await expect(items).toContainText(
+      ["Imports are running again.", "Imports are queued; nothing is lost."],
+      LIVE,
+    );
+    await expect(items.first()).toContainText(member.name);
+    await expect(items.first().locator("time")).toHaveText(
+      /^\d{2}:\d{2} · (just now|\d+ min ago)$/,
+    );
+    await expect(timeline(page).first()).toContainText("Status update posted");
+    await expect(timeline(page).first()).toContainText(member.name);
+  }
+  expect(await marked(watching)).toBe(true);
+});
+
+test("F05-TC18 the composer warns about secrets, also when it refuses", async ({ browser }) => {
+  const member = await createNamedUser("Mia");
+  const incident = await createTestIncident(member, { title: `Keys ${member.id.slice(-6)}` });
+  const page = await personAt(browser, member, `/incidents/${incident.id}`);
+  const field = composer(page);
+  const warned = async () => {
+    await expect(field).toHaveAccessibleDescription(new RegExp(WARNING));
+    await expect(statusUpdates(page).getByText(WARNING)).toBeVisible();
+  };
+  await warned();
+
+  await field.fill("   ");
+  await statusUpdates(page).getByRole("button", { name: /^Post/ }).click();
+  await expect(statusUpdates(page).getByText("Enter an update.")).toBeVisible();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("   ");
+  await warned();
+});
+
+test("F05-TC05 E2E-15 a typed update outlasts a lost connection and an ended session", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const member = await createNamedUser("Mia");
+  const incident = await createTestIncident(member, { title: `Sync ${member.id.slice(-6)}` });
+  const path = `/incidents/${incident.id}`;
+  const page = await personAt(browser, member, path);
+  // The browser writes the times, so seeing one means the page's script has taken over.
+  await expect(page.locator("main time").first()).toHaveText(/\d/);
+  const field = composer(page);
+  const post = statusUpdates(page).getByRole("button", { name: /^Post/ });
+  const retry = statusUpdates(page).getByRole("button", { name: "Retry" });
+  const banner = page.getByText(/^Not updating\. Last updated \d{2}:\d{2}$/);
+  const stored = (body: string) =>
+    getDb().statusUpdate.count({ where: { incidentId: incident.id, body } });
+
+  const first = "Sync is delayed by ten minutes.";
+  await field.fill(first);
+  await page.context().setOffline(true);
+  await post.click();
+  await expect(banner).toBeVisible(LIVE);
+  await expect(statusUpdates(page).getByText("Could not reach the server.")).toBeVisible();
+  await expect(retry).toBeVisible();
+  await expect(field).toHaveValue(first);
+  expect(await stored(first)).toBe(0);
+
+  await page.context().setOffline(false);
+  await retry.click();
+  await expect(statusUpdates(page).getByRole("listitem")).toContainText([first]);
+  await expect(field).toHaveValue("");
+  expect(await stored(first)).toBe(1);
+
+  const second = "Sync has caught up.";
+  await field.fill(second);
+  // Otherwise the page's own checks may notice the ended session before the update is sent.
+  await page.route("**/revision", (route) => route.abort());
+  await page.route(OVERDUE_API, (route) => route.abort());
+  await getDb().session.deleteMany({ where: { userId: member.id } });
+  await post.click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(path)}`);
+  await submitSignIn(page, member.email);
+
+  await expect(page).toHaveURL(path);
+  await expect(field).toHaveValue(second);
+  expect(await stored(second)).toBe(0);
+  await post.click();
+  await expect(statusUpdates(page).getByRole("listitem")).toContainText([second, first]);
+  await expect(field).toHaveValue("");
+  expect(await stored(second)).toBe(1);
+});
+
+test("F05-TC05 the composer takes no post before the page's script is ready", async ({
+  browser,
+}) => {
+  const member = await createNamedUser("Mia");
+  const incident = await createTestIncident(member, { title: `Early ${member.id.slice(-6)}` });
+  const page = await personAt(browser, member, "/status");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto(`/incidents/${incident.id}`, { waitUntil: "commit" });
+  const post = statusUpdates(page).getByRole("button", { name: /^Post/ });
+  await composer(page).fill("Typed early.");
+  await expect(post).toBeDisabled();
+  release();
+
+  await expect(post).toBeEnabled();
+  await expect(composer(page)).toHaveValue("Typed early.");
+  await post.click();
+  await expect(statusUpdates(page).getByRole("listitem")).toContainText(["Typed early."]);
+  await expect(composer(page)).toHaveValue("");
+});
+
+test("F05 an update typed as the incident is resolved stays on screen", async ({ browser }) => {
+  const member = await createNamedUser("Mia");
+  const incident = await createTestIncident(member, { title: `Late ${member.id.slice(-6)}` });
+  const page = await personAt(browser, member, `/incidents/${incident.id}`);
+  await expect(page.locator("main time").first()).toHaveText(/\d/);
+  await composer(page).fill("One last word.");
+
+  await resolveTestIncident(incident.id);
+  await statusUpdates(page).getByRole("button", { name: /^Post/ }).click();
+
+  await expect(statusUpdates(page)).toContainText("This incident is resolved.");
+  await expect(statusUpdates(page)).toContainText("One last word.");
+  await expect(composer(page)).toHaveCount(0);
+  await expect(statusUpdates(page)).toContainText("None recorded");
 });
 
 test("F05-TC10 an open status page shows a new update, then says it is not updating", async ({
@@ -183,8 +355,20 @@ test("F05-TC17 E2E-12 the overdue prompt reaches the lead and communications own
   await follow(sev1.title).click();
   await expect(leadPage).toHaveURL(`/incidents/${sev1.id}#post-update`);
   await expect(leadPage.getByRole("heading", { level: 1 })).toHaveText(sev1.title);
+  await expectComposerReady(leadPage);
+
+  // Also when the address is opened afresh, and where the sticky bar is in the way.
+  await ownerPage.setViewportSize({ width: 375, height: 640 });
+  await ownerPage.goto(`/incidents/${sev1.id}#post-update`);
+  await expectComposerReady(ownerPage);
+  await ownerPage.goto("/status");
+  await prompts(ownerPage).getByRole("link", { name: "Post an update" }).click();
+  await expect(ownerPage).toHaveURL(`/incidents/${sev1.id}#post-update`);
+  await expectComposerReady(ownerPage);
 
   await leadPage.goto(`/incidents/${sev1.id}`);
+  await expect(leadPage.locator("main time").first()).toHaveText(/\d/);
+  await expect(composer(leadPage)).not.toBeFocused();
   await mark(leadPage);
   await leadPage.evaluate(() => {
     let jumps = 0;
@@ -192,9 +376,12 @@ test("F05-TC17 E2E-12 the overdue prompt reaches the lead and communications own
   });
   await follow(sev1.title).click();
   await expect(leadPage).toHaveURL(`/incidents/${sev1.id}#post-update`);
+  await expectComposerReady(leadPage);
   // Asked for again, the page hears of it again.
+  await leadPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await follow(sev1.title).click();
   await expect(leadPage.locator("body")).toHaveAttribute("data-jumps", "2");
+  await expectComposerReady(leadPage);
   expect(await marked(leadPage)).toBe(true);
 
   // Back from another screen shows the incident again.
@@ -209,7 +396,8 @@ test("F05-TC17 E2E-12 the overdue prompt reaches the lead and communications own
   await expect(leadPage).toHaveURL(`/incidents/${sev1.id}`);
 
   // Posting clears it: at once for a page that refreshes, within the next check elsewhere.
-  await postUpdate(leadPage, sev1.id, "Rolled back; payments are recovering.");
+  await leadPage.goto(`/incidents/${sev1.id}#post-update`);
+  await postThroughComposer(leadPage, "Rolled back; payments are recovering.");
   await expect(prompts(leadPage)).toHaveText([line(sev2.title)], LIVE);
   await expect(prompts(ownerPage)).toHaveCount(0, LIVE);
 

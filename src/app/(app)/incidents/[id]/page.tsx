@@ -8,11 +8,13 @@ import { JumpBar } from "@/components/incident/jump-bar";
 import { NoteComposer } from "@/components/incident/note-composer";
 import { IncidentRoles } from "@/components/incident/roles";
 import { LiveProvider } from "@/components/live/live-provider";
+import { StatusUpdates } from "@/components/status/status-updates";
 import { Timeline } from "@/components/timeline/timeline";
 import { hasRole } from "@/server/auth/roles";
 import { requirePageUser } from "@/server/auth/session";
 import { listActiveMembers } from "@/server/auth/users";
 import { getIncident } from "@/server/incidents/queries";
+import { listStatusUpdates } from "@/server/status/updates";
 
 export const metadata: Metadata = { title: "Incident · Incident Response" };
 
@@ -23,6 +25,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   if (!found) notFound();
 
   const { incident, timeline, attempts, actions } = found;
+  const updates = await listStatusUpdates(incident.id);
   const resolved = incident.status === "resolved";
   const canEdit = hasRole(user, "member") && !resolved;
   const members = canEdit ? await listActiveMembers() : null;
@@ -51,6 +54,12 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
           />
         </div>
         <div className="grid grid-cols-1 gap-4">
+          <StatusUpdates
+            {...block}
+            updates={updates}
+            canEdit={canEdit}
+            isPractice={incident.isPractice}
+          />
           <div id="s-timeline" tabIndex={-1} className="scroll-mt-20">
             <Timeline entries={timeline}>
               <NoteComposer {...block} canEdit={canEdit} />

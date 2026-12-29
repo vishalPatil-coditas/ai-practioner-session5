@@ -6,6 +6,7 @@ import { useAnnounce } from "@/components/announcer";
 import { apiFetch, jsonBody } from "@/components/api-client";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useReady } from "@/components/use-ready";
 
 /** Saves on change. */
 export function StatusEmailToggle({ initial }: { initial: boolean }) {
@@ -14,6 +15,7 @@ export function StatusEmailToggle({ initial }: { initial: boolean }) {
   const [failure, setFailure] = useState<{ value: boolean; message: string } | null>(null);
   const announce = useAnnounce();
   const router = useRouter();
+  const ready = useReady();
 
   async function save(value: boolean) {
     if (sending !== null) return;
@@ -38,6 +40,7 @@ export function StatusEmailToggle({ initial }: { initial: boolean }) {
           type="checkbox"
           className="size-5 accent-primary"
           checked={sending ?? saved}
+          disabled={!ready}
           aria-busy={sending !== null}
           onChange={(event) => void save(event.target.checked)}
         />

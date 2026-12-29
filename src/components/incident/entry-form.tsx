@@ -11,11 +11,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { UnsavedText } from "@/components/unsaved-text";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
 
 type Props = {
   draftKey: string;
   label: string;
   submitLabel: string;
+  submitVariant?: "primary";
   /** What the server calls the text in its field errors. */
   textField: string;
   /** False takes the form away. Text not yet added stays on screen. */
@@ -46,8 +48,9 @@ const NO_ERRORS: Record<string, string> = {};
 type Failure = ApiResult<unknown> & { ok: false };
 
 function OpenForm(props: Props) {
-  const { draftKey, label, submitLabel, textField, send, onSaved, children } = props;
+  const { draftKey, label, submitLabel, submitVariant, textField, send, onSaved, children } = props;
   const router = useRouter();
+  const ready = useReady();
   const announce = useAnnounce();
   const { draft, setDraft, clear } = useDraft(draftKey);
   const [busy, setBusy] = useState(false);
@@ -100,7 +103,13 @@ function OpenForm(props: Props) {
       {failure && !failure.fields && (
         <Alert>{failure.code === "incident_resolved" ? RESOLVED_MESSAGE : failure.message}</Alert>
       )}
-      <Button type="submit" busy={busy} className="justify-self-start">
+      <Button
+        type="submit"
+        variant={submitVariant}
+        disabled={!ready}
+        busy={busy}
+        className="justify-self-start"
+      >
         {retryable ? "Retry" : submitLabel}
       </Button>
     </form>

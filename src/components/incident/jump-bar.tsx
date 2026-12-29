@@ -6,6 +6,7 @@ const SECTIONS = [
   ["s-summary", "Summary"],
   ["s-actions", "Actions"],
   ["s-attempts", "Fixes tried"],
+  ["s-updates", "Updates"],
   ["s-timeline", "Timeline"],
 ] as const;
 
@@ -21,7 +22,10 @@ export function JumpBar() {
         <a
           key={id}
           href={`#${id}`}
-          className={cn(buttonVariants(), "grow px-1 text-center leading-tight")}
+          className={cn(
+            buttonVariants(),
+            "grow px-1 text-center leading-tight max-sm:px-0 max-sm:text-[13px]",
+          )}
         >
           {label}
         </a>

@@ -61,3 +61,14 @@ export const severityOnScreen = (page: Page) =>
 
 export const timeline = (page: Page) =>
   page.getByRole("region", { name: "Timeline" }).getByRole("listitem");
+
+export const statusUpdates = (page: Page) => page.getByRole("region", { name: "Status updates" });
+
+/** Posts through the composer and waits for the update to be listed. */
+export async function postThroughComposer(page: Page, text: string) {
+  const box = page.getByRole("textbox", { name: "New update" });
+  await box.fill(text);
+  await statusUpdates(page).getByRole("button", { name: /^Post/ }).click();
+  await expect(statusUpdates(page).getByRole("listitem").first()).toContainText(text);
+  await expect(box).toHaveValue("");
+}

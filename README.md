@@ -58,7 +58,7 @@ The app is at http://localhost:3000. Sign in with the `SEED_ADMIN_EMAIL` and `SE
 
 After changing `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` to add a migration and update the client.
 
-The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browsers once with `npx playwright install chromium webkit`.
+The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browsers once with `npx playwright install chromium webkit`. The full end-to-end run needs a mail catcher with failure injection enabled, as `compose.yaml` sets it (`MP_ENABLE_CHAOS`); after changing that file, run `npm run services:up` again. One test makes sending fail, so it runs last and alone.
 
 ## The scheduled job
 
