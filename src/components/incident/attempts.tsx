@@ -77,7 +77,7 @@ export function IncidentAttempts(props: Props) {
             >
               <div>
                 <p className="wrap-anywhere whitespace-pre-wrap">{description}</p>
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-[13px] wrap-anywhere text-muted-foreground">
                   {author.name} · <Timestamp value={createdAt} />
                 </p>
               </div>

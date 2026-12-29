@@ -47,7 +47,7 @@ beforeEach(async () => {
 
 describe("overdue updates", () => {
   it("F05-TC14 are given only to a lead or communications owner who can post", async () => {
-    const item = { incidentId: id, title: "Down", severity: "SEV1", dueSince };
+    const item = { incidentId: id, title: "Down", severity: "SEV1", isPractice: false, dueSince };
     expect(await items(lead)).toEqual([item]);
     expect(await items(owner)).toEqual([item]);
     expect(await items(await createTestUser())).toEqual([]);
@@ -57,7 +57,9 @@ describe("overdue updates", () => {
     const mine = await createTestIncident(both.user, { severity: "SEV2", isPractice: true });
     await assignCommsOwner(both.user, mine.id, { commsOwnerId: both.user.id, version: 1 });
     await backDate(mine.id, 40);
-    expect(await items(both)).toMatchObject([{ incidentId: mine.id, severity: "SEV2" }]);
+    expect(await items(both)).toMatchObject([
+      { incidentId: mine.id, severity: "SEV2", isPractice: true },
+    ]);
 
     // Several are listed SEV1 first.
     await getDb().incident.update({ where: { id }, data: { commsOwnerId: both.user.id } });

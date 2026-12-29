@@ -3,6 +3,8 @@ import type { PersonRef } from "@/lib/incidents";
 
 type Props = {
   label: string;
+  /** For finding the control in its form. */
+  name?: string;
   members: PersonRef[];
   /** A member's ID, or null when unfilled. */
   value: string | null;
@@ -14,10 +16,11 @@ type Props = {
 };
 
 export function MemberPicker(props: Props) {
-  const { label, members, value, allowUnfilled, placeholder, onChange, error } = props;
+  const { label, name, members, value, allowUnfilled, placeholder, onChange, error } = props;
   return (
     <SelectField
       label={label}
+      name={name}
       error={error}
       value={value ?? ""}
       onChange={(event) => onChange(event.target.value || null)}

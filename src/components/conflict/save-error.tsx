@@ -14,7 +14,7 @@ type Props = {
 export function SaveError({ mine, message, onRetry }: Props) {
   return (
     <Alert>
-      <p>
+      <p className="wrap-anywhere">
         Could not save {mine}. {message}
       </p>
       {onRetry && (

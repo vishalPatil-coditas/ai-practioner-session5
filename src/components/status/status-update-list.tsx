@@ -1,26 +1,12 @@
+import { LinkedText } from "@/components/linked-text";
 import { Timestamp } from "@/components/timestamp";
-import { splitLinks } from "@/lib/links";
 import type { StatusUpdateView } from "@/lib/status";
 
 /** An update's text as typed, with its web addresses as links. */
 export function UpdateBody({ text }: { text: string }) {
   return (
     <p className="wrap-anywhere whitespace-pre-wrap">
-      {splitLinks(text).map((part, index) =>
-        part.href ? (
-          <a
-            key={index}
-            href={part.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded text-primary underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {part.text}
-          </a>
-        ) : (
-          part.text
-        ),
-      )}
+      <LinkedText text={text} />
     </p>
   );
 }

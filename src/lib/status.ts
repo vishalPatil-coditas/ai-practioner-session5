@@ -19,5 +19,6 @@ export type OverdueUpdate = {
   incidentId: string;
   title: string;
   severity: Severity;
+  isPractice: boolean;
   dueSince: string;
 };

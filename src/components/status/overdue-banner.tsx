@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, useEffect, useState } from "react";
 import { apiFetch } from "@/components/api-client";
+import { PracticeBadge } from "@/components/badges";
 import type { OverdueUpdate } from "@/lib/status";
 
 const INTERVAL_MS = 10_000;
@@ -57,7 +58,7 @@ export function OverdueBanner({ renderId }: { renderId: string }) {
   return (
     // Always present, so that a prompt that appears is announced. Takes no room while empty.
     <div role="status" className="grid gap-2 empty:sr-only">
-      {items.map(({ incidentId, title }) => {
+      {items.map(({ incidentId, title, isPractice }) => {
         const path = `/incidents/${incidentId}`;
         return (
           <p
@@ -65,6 +66,11 @@ export function OverdueBanner({ renderId }: { renderId: string }) {
             className="flex flex-wrap items-center gap-x-2 rounded-lg bg-warning px-3 py-2 text-warning-foreground"
           >
             <span className="wrap-anywhere min-w-0">Status update overdue on “{title}”.</span>{" "}
+            {isPractice && (
+              <>
+                <PracticeBadge />{" "}
+              </>
+            )}
             {pathname === path ? (
               <a href="#post-update" onClick={jumpToComposer} className={LINK_CLASS}>
                 Post an update

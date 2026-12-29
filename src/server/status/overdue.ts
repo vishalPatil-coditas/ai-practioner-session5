@@ -36,14 +36,22 @@ export async function listOverdueUpdates(
       severity: { in: ["SEV1", "SEV2"] },
       OR: [{ leadId: user.id }, { commsOwnerId: user.id }],
     },
-    select: { id: true, title: true, severity: true, status: true, majorSince: true },
+    select: {
+      id: true,
+      title: true,
+      severity: true,
+      status: true,
+      isPractice: true,
+      majorSince: true,
+    },
     orderBy: [{ severity: "asc" }, { declaredAt: "desc" }, { id: "desc" }],
   });
   const latest = await latestUpdates(incidents.map((incident) => incident.id));
 
   return incidents.flatMap((incident) => {
-    const { id: incidentId, title, severity } = incident;
+    const { id: incidentId, title, severity, isPractice } = incident;
     const dueSince = overdueSince(incident, latest.get(incidentId)?.createdAt ?? null, now);
-    return dueSince ? [{ incidentId, title, severity, dueSince: dueSince.toISOString() }] : [];
+    if (!dueSince) return [];
+    return [{ incidentId, title, severity, isPractice, dueSince: dueSince.toISOString() }];
   });
 }

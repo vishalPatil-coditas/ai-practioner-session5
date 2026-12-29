@@ -87,7 +87,9 @@ export function IncidentActions(props: Props) {
       >
         <div>
           <p className="wrap-anywhere whitespace-pre-wrap">{description}</p>
-          <p className="text-[13px] text-muted-foreground">Owner: {personLabel(owner)}</p>
+          <p className="text-[13px] wrap-anywhere text-muted-foreground">
+            Owner: {personLabel(owner)}
+          </p>
         </div>
         {members ? (
           <div className="sm:[&_select]:w-48">

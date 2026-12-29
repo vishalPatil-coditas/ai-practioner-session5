@@ -10,6 +10,7 @@ import { MemberPicker } from "@/components/member-picker";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
 import { type IncidentView, type PersonRef, SEVERITY_MEANINGS } from "@/lib/incidents";
 
 type Props = { currentUserId: string; members: PersonRef[] };
@@ -23,14 +24,18 @@ export function DeclareForm({ currentUserId, members }: Props) {
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const ready = useReady();
   const { draft, setDraft, clear } = useDraft(draftKey(currentUserId, "new", "title"));
   const titleRef = useRef<HTMLInputElement>(null);
 
-  // Keeps what was typed before the page's script was ready.
+  // Keeps what was typed and chosen before the page's script was ready. The next render would
+  // put the title and the lead back to what the script holds.
   useEffect(() => {
     const typed = titleRef.current?.value;
     if (typed) setDraft(typed);
-  }, [setDraft]);
+    const lead = formRef.current?.elements.namedItem("leadId");
+    if (lead instanceof HTMLSelectElement) setLeadId(lead.value);
+  }, [setDraft, formRef]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,6 +103,7 @@ export function DeclareForm({ currentUserId, members }: Props) {
       </SelectField>
       <MemberPicker
         label="Lead"
+        name="leadId"
         members={members}
         value={leadId}
         onChange={(value) => setLeadId(value!)}
@@ -107,7 +113,13 @@ export function DeclareForm({ currentUserId, members }: Props) {
         <input type="checkbox" name="isPractice" className="size-5 accent-primary" />
         Practice incident
       </label>
-      <Button type="submit" variant="primary" busy={busy} className="justify-self-start">
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={!ready}
+        busy={busy}
+        className="justify-self-start"
+      >
         Declare incident
       </Button>
     </form>

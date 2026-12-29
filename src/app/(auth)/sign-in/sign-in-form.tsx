@@ -7,6 +7,7 @@ import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
 import { safeNextPath } from "@/server/auth/next-path";
 import { landingPath, type Role } from "@/server/auth/roles";
 
@@ -17,6 +18,7 @@ export function SignInForm({ next }: { next: string | null }) {
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const ready = useReady();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +64,7 @@ export function SignInForm({ next }: { next: string | null }) {
         required
         error={fields.password}
       />
-      <Button type="submit" variant="primary" busy={busy}>
+      <Button type="submit" variant="primary" disabled={!ready} busy={busy}>
         Sign in
       </Button>
     </form>

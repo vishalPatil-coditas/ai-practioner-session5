@@ -21,7 +21,10 @@ const COLUMNS: Column<IncidentSummary>[] = [
     ),
   },
   { header: "Status", cell: ({ status }) => <StatusBadge status={status} /> },
-  { header: "Lead", cell: ({ lead }) => personLabel(lead) },
+  {
+    header: "Lead",
+    cell: ({ lead }) => <span className="max-sm:wrap-anywhere">{personLabel(lead)}</span>,
+  },
   { header: "Declared", cell: ({ declaredAt }) => <Timestamp value={declaredAt} /> },
 ];
 

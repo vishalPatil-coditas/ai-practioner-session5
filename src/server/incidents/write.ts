@@ -52,8 +52,8 @@ export async function writeIncident<T>(
 
 /**
  * A deactivation changes what incident pages show: the person's name on the incidents they hold
- * or have a follow-up on, and who can be chosen on the open ones. Raising those revisions makes
- * them refresh.
+ * or have an action or follow-up on, and who can be chosen on the open ones. Raising those
+ * revisions makes them refresh.
  */
 export async function touchIncidentsForDeactivation(
   tx: Prisma.TransactionClient,
@@ -65,6 +65,7 @@ export async function touchIncidentsForDeactivation(
         { status: "open" },
         { leadId: userId },
         { commsOwnerId: userId },
+        { actions: { some: { ownerId: userId } } },
         { postmortem: { followUps: { some: { ownerId: userId } } } },
       ],
     },

@@ -104,7 +104,7 @@ function ReadOnly({ label, children }: { label: string; children: React.ReactNod
   return (
     <div role="group" aria-label={label} className="grid gap-1">
       <span className="font-semibold">{label}</span>
-      <div className="break-words">{children}</div>
+      <div className="wrap-anywhere">{children}</div>
     </div>
   );
 }
