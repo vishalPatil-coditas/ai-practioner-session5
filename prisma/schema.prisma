@@ -40,6 +40,8 @@ model User {
   ownedActions    Action[]        @relation("ActionOwner")
   createdActions  Action[]        @relation("ActionCreator")
   statusUpdates   StatusUpdate[]
+
+  postmortemEdits PostmortemSection[]
 }
 
 model Session {
@@ -141,6 +143,8 @@ model Incident {
   actions       Action[]
   statusUpdates StatusUpdate[]
 
+  postmortem Postmortem?
+
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
 }
@@ -211,4 +215,33 @@ model StatusUpdate {
   createdAt  DateTime @default(now())
 
   @@index([incidentId, createdAt])
+}
+
+model Postmortem {
+  id         String              @id @default(cuid())
+  incidentId String              @unique
+  incident   Incident            @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  createdAt  DateTime            @default(now())
+  sections   PostmortemSection[]
+}
+
+enum PostmortemSectionKey {
+  summary
+  root_cause
+  went_well
+  to_improve
+}
+
+model PostmortemSection {
+  id           String               @id @default(cuid())
+  postmortemId String
+  postmortem   Postmortem           @relation(fields: [postmortemId], references: [id], onDelete: Restrict)
+  key          PostmortemSectionKey
+  body         String               @default("")
+  version      Int                  @default(1)
+  updatedById  String?
+  updatedBy    User?                @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([postmortemId, key])
 }

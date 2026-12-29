@@ -67,6 +67,8 @@ export type TimelineDetails = {
   note: { text: string };
   link: { text: string };
   status_update_posted: { updateId: string };
+  incident_resolved: Record<string, never>;
+  incident_reopened: Record<string, never>;
 };
 
 export type TimelineView = {

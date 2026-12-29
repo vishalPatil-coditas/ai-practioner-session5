@@ -35,5 +35,9 @@ export function describeEntry(entry: TimelineView): string {
       return entry.details.text;
     case "status_update_posted":
       return "Status update posted";
+    case "incident_resolved":
+      return "Incident resolved";
+    case "incident_reopened":
+      return "Incident reopened";
   }
 }

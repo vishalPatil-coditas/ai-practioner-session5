@@ -37,6 +37,9 @@ export const conflict = (current: { value: unknown; version: number }) =>
 export const incidentResolved = () =>
   new AppError(409, "incident_resolved", "This incident is resolved. Reopen it to make changes.");
 
+export const incidentOpen = () =>
+  new AppError(409, "incident_open", "This incident is already open.");
+
 export function errorResponse(error: AppError): Response {
   const { status, code, message, fields, current } = error;
   return Response.json({ error: { code, message, fields, current } }, { status });
