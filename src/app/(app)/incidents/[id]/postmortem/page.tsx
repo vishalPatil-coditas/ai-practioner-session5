@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PracticeBadge, SeverityBadge, StatusBadge } from "@/components/badges";
+import { FollowUpsBlock } from "@/components/follow-ups/follow-ups-block";
 import { FreshnessIndicator } from "@/components/live/freshness-indicator";
 import { LiveProvider } from "@/components/live/live-provider";
 import { TextLink } from "@/components/text-link";
@@ -8,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { hasRole } from "@/server/auth/roles";
 import { requirePageUser } from "@/server/auth/session";
+import { listActiveMembers } from "@/server/auth/users";
 import { getPostmortem } from "@/server/postmortem/read";
 import { PostmortemFacts } from "./facts";
 import { PostmortemSections } from "./sections";
@@ -20,8 +22,10 @@ export default async function PostmortemPage({ params }: PageProps<"/incidents/[
   const postmortem = await getPostmortem(id);
   if (!postmortem) notFound();
 
-  const { incident, sections } = postmortem;
+  const { incident, sections, followUps } = postmortem;
   const { title, severity, status, isPractice, revision } = incident;
+  // Members write here whether the incident is resolved or reopened.
+  const member = hasRole(user, "member");
   return (
     <LiveProvider url={`/api/incidents/${id}/revision`} token={String(revision)}>
       <header className="grid gap-2 rounded-lg border border-border bg-card p-4">
@@ -43,11 +47,12 @@ export default async function PostmortemPage({ params }: PageProps<"/incidents/[
         <FreshnessIndicator />
       </header>
       <PostmortemFacts postmortem={postmortem} />
-      <PostmortemSections
+      <PostmortemSections incidentId={id} userId={user.id} sections={sections} canEdit={member} />
+      <FollowUpsBlock
         incidentId={id}
         userId={user.id}
-        sections={sections}
-        canEdit={hasRole(user, "member")}
+        followUps={followUps}
+        members={member ? await listActiveMembers() : null}
       />
     </LiveProvider>
   );
