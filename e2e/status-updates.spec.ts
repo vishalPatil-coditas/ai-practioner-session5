@@ -252,7 +252,7 @@ test("F05 an update typed as the incident is resolved stays on screen", async ({
   await resolveTestIncident(incident.id);
   await statusUpdates(page).getByRole("button", { name: /^Post/ }).click();
 
-  await expect(statusUpdates(page)).toContainText("This incident is resolved.");
+  await expect(statusUpdates(page)).toContainText("This incident was resolved. Reopen it to save.");
   await expect(statusUpdates(page)).toContainText("One last word.");
   await expect(composer(page)).toHaveCount(0);
   await expect(statusUpdates(page)).toContainText("None recorded");
