@@ -36,7 +36,7 @@ const schema = z.object({
         .map((entry) => entry.trim().toLowerCase())
         .filter(Boolean),
     ),
-  /** Times in the postmortem export are shown in this zone. */
+  /** Due dates are days in this zone, and times in the postmortem export are shown in it. */
   TEAM_TIME_ZONE: z
     .string()
     .default("UTC")

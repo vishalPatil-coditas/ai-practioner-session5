@@ -5,7 +5,7 @@ const versionSchema = z.int().positive();
 const outcomeValue = z.enum(["worked", "did_not_work", "unknown"], "Choose an outcome.");
 const statusValue = z.enum(["todo", "in_progress", "done"], "Choose a status.");
 
-const requiredText = (missing: string, max: number) =>
+export const requiredText = (missing: string, max: number) =>
   z.string(missing).trim().min(1, missing).max(max, `Use at most ${max} characters.`);
 
 export const attemptSchema = z.object({

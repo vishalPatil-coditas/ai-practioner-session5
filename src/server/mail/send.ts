@@ -2,6 +2,7 @@ import type { EmailDelivery } from "@/generated/prisma/client";
 import { activeUserWhere } from "@/server/auth/users";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
+import { isReminderWanted } from "@/server/followups/reminders";
 import { describeError, log } from "@/server/log";
 import { getMailer, isAllowedAddress, type Mailer } from "./mailer";
 import { type EmailKind, unsentWhere } from "./outbox";
@@ -18,6 +19,7 @@ const stillWanted: Record<
   (delivery: { email: EmailDelivery; user: Recipient }) => boolean | Promise<boolean>
 > = {
   status_update: ({ user }) => user.statusEmails,
+  follow_up_reminder: ({ email }) => isReminderWanted(email.dedupeKey),
 };
 
 export type SendCounts = { sent: number; failed: number; cancelled: number };

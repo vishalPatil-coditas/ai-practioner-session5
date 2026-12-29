@@ -5,13 +5,17 @@ import { queueEmails } from "./outbox";
 
 type EmailedIncident = Pick<Incident, "id" | "title" | "severity" | "isPractice">;
 
+/** For a value that has one line in an email, such as a subject. */
+export function oneLine(text: string): string {
+  return text.replace(/\s*[\n\v\f\r\u0085\u2028\u2029]+\s*/g, " ");
+}
+
 export function statusUpdateEmail(
   appUrl: string,
   incident: Omit<EmailedIncident, "isPractice">,
   updateText: string,
 ): { subject: string; body: string } {
-  // A subject is one line.
-  const title = incident.title.replace(/\s*[\n\v\f\r\u0085\u2028\u2029]+\s*/g, " ");
+  const title = oneLine(incident.title);
   return {
     subject: `[${incident.severity}] ${title}: status update`,
     body: `${incident.severity}: ${title}

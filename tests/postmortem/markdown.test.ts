@@ -41,6 +41,7 @@ function postmortem(overrides: Partial<PostmortemView["incident"]> = {}): Postmo
       wentWell: section(),
       toImprove: section(),
     },
+    followUps: [],
   };
 }
 
@@ -87,6 +88,7 @@ const allHeadings = [
   "## Actions",
   "## Status updates",
   "## Timeline",
+  "## Follow-ups",
 ];
 
 /** The text between two headings. */

@@ -5,9 +5,11 @@
 import { describeEntry } from "@/components/timeline/describe-entry";
 import { OUTCOME_LABELS, STATUS_LABELS } from "@/lib/current-picture";
 import { formatSpan } from "@/lib/duration";
+import { FOLLOW_UP_STATE_LABELS, type FollowUpView } from "@/lib/follow-ups";
 import { personLabel } from "@/lib/incidents";
 import { splitLinks } from "@/lib/links";
 import { type PostmortemView, SECTION_LABELS, type SectionField } from "@/lib/postmortem";
+import { dateInZone } from "@/server/followups/dates";
 
 const NOT_WRITTEN = "Not written yet.";
 const NONE_RECORDED = "None recorded";
@@ -103,8 +105,12 @@ export function exportFilename(
 }
 
 export function renderPostmortem(postmortem: PostmortemView, timeZone: string): string {
-  const { incident, attempts, actions, statusUpdates, timeline, sections } = postmortem;
+  const { incident, attempts, actions, statusUpdates, timeline, sections, followUps } = postmortem;
   const time = timeFormatter(timeZone);
+  const followUpStatus = ({ state, completedAt }: FollowUpView) =>
+    completedAt
+      ? `${FOLLOW_UP_STATE_LABELS[state]} ${dateInZone(new Date(completedAt), timeZone)}`
+      : FOLLOW_UP_STATE_LABELS[state];
   const { resolvedAt, durationSeconds, commsOwner } = incident;
 
   const facts = [
@@ -164,6 +170,15 @@ export function renderPostmortem(postmortem: PostmortemView, timeZone: string): 
     list(
       timeline.map((item) =>
         entry(`${time(item.createdAt)} · ${escapeName(item.author.name)}`, describeEntry(item)),
+      ),
+    ),
+    "## Follow-ups",
+    list(
+      followUps.map((followUp) =>
+        entry(
+          `${followUpStatus(followUp)} · due ${followUp.dueDate} · owner ${escapeName(personLabel(followUp.owner))}`,
+          followUp.description,
+        ),
       ),
     ),
   ];

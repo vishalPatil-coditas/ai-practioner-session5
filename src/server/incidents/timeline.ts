@@ -15,7 +15,9 @@ export type TimelineEntryType =
   | "link"
   | "status_update_posted"
   | "incident_resolved"
-  | "incident_reopened";
+  | "incident_reopened"
+  | "follow_up_added"
+  | "follow_up_done";
 
 /** Call inside the transaction that makes the change the entry describes. */
 export async function addTimelineEntry(

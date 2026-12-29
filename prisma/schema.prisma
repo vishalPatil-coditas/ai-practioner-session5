@@ -42,8 +42,11 @@ model User {
   createdActions  Action[]        @relation("ActionCreator")
   statusUpdates   StatusUpdate[]
 
-  postmortemEdits PostmortemSection[]
-  emailDeliveries EmailDelivery[]
+  postmortemEdits    PostmortemSection[]
+  emailDeliveries    EmailDelivery[]
+  ownedFollowUps     FollowUp[]          @relation("FollowUpOwner")
+  completedFollowUps FollowUp[]          @relation("FollowUpCompleter")
+  createdFollowUps   FollowUp[]          @relation("FollowUpCreator")
 }
 
 model Session {
@@ -229,6 +232,7 @@ model Postmortem {
   incident   Incident            @relation(fields: [incidentId], references: [id], onDelete: Restrict)
   createdAt  DateTime            @default(now())
   sections   PostmortemSection[]
+  followUps  FollowUp[]
 }
 
 enum PostmortemSectionKey {
@@ -250,6 +254,29 @@ model PostmortemSection {
   updatedAt    DateTime             @updatedAt
 
   @@unique([postmortemId, key])
+}
+
+/// Added and marked done, never edited or deleted.
+model FollowUp {
+  id            String     @id @default(cuid())
+  postmortemId  String
+  postmortem    Postmortem @relation(fields: [postmortemId], references: [id], onDelete: Restrict)
+  description   String
+  ownerId       String
+  owner         User       @relation("FollowUpOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  /// A calendar day in the team time zone.
+  dueDate       DateTime   @db.Date
+  completedAt   DateTime?
+  completedById String?
+  completedBy   User?      @relation("FollowUpCompleter", fields: [completedById], references: [id], onDelete: Restrict)
+  createdById   String
+  createdBy     User       @relation("FollowUpCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt     DateTime   @default(now())
+  version       Int        @default(1)
+
+  @@index([postmortemId])
+  @@index([ownerId])
+  @@index([completedAt, dueDate])
 }
 
 /// The email outbox. Never deleted.

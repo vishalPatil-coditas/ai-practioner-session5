@@ -1,5 +1,6 @@
 /** The scheduled job, run every 5 minutes with `npm run job`. */
 import { getDb } from "@/server/db";
+import { queueFollowUpReminders } from "@/server/followups/reminders";
 import { describeError, log } from "@/server/log";
 import { oldestUnsentAgeSeconds } from "@/server/mail/outbox";
 import { sendEmails } from "@/server/mail/send";
@@ -8,6 +9,7 @@ import { checkEnvOrExit } from "@/server/startup";
 checkEnvOrExit();
 
 try {
+  await queueFollowUpReminders();
   const counts = await sendEmails();
   log("info", "Job run finished", {
     ...counts,

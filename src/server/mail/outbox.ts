@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 
-export type EmailKind = "status_update";
+export type EmailKind = "status_update" | "follow_up_reminder";
 
 export type QueuedEmail = {
   kind: EmailKind;

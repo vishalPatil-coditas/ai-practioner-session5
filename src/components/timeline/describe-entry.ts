@@ -39,5 +39,9 @@ export function describeEntry(entry: TimelineView): string {
       return "Incident resolved";
     case "incident_reopened":
       return "Incident reopened";
+    case "follow_up_added":
+      return `Follow-up added: ${entry.details.description} (${entry.details.owner.name})`;
+    case "follow_up_done":
+      return `Follow-up done: ${entry.details.description}`;
   }
 }

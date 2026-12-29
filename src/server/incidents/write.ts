@@ -51,15 +51,23 @@ export async function writeIncident<T>(
 }
 
 /**
- * A deactivation changes what incident pages show: the person's name on the incidents they hold,
- * and who can be chosen on the open ones. Raising those revisions makes them refresh.
+ * A deactivation changes what incident pages show: the person's name on the incidents they hold
+ * or have a follow-up on, and who can be chosen on the open ones. Raising those revisions makes
+ * them refresh.
  */
 export async function touchIncidentsForDeactivation(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<void> {
   await tx.incident.updateMany({
-    where: { OR: [{ status: "open" }, { leadId: userId }, { commsOwnerId: userId }] },
+    where: {
+      OR: [
+        { status: "open" },
+        { leadId: userId },
+        { commsOwnerId: userId },
+        { postmortem: { followUps: { some: { ownerId: userId } } } },
+      ],
+    },
     data: { revision: { increment: 1 } },
   });
 }

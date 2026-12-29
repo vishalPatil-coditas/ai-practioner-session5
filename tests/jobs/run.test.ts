@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/server/db";
 import { afterTasks, runAfterTasks } from "../helpers/after";
 import { resetDb } from "../helpers/db";
+import { addFollowUp, postmortemIncident } from "../helpers/follow-up-api";
 import { createTestIncident } from "../helpers/incidents";
 import { mailTo } from "../helpers/mail";
 import { createSubscribers, deliveries, deliveryTo } from "../helpers/outbox";
@@ -125,6 +126,26 @@ describe("npm run job", () => {
       server.close();
     }
   }, 20_000);
+
+  it("F08-TC12 queues what is due today and sends it in the same run", async () => {
+    const { user, cookie } = users.member;
+    const id = await postmortemIncident({ ...user, cookie });
+    // The job takes today from its own clock, in the team time zone of the tests.
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    await addFollowUp(cookie, id, {
+      description: "Add an alert",
+      ownerId: user.id,
+      dueDate: today,
+    });
+
+    const first = await runJob();
+    const second = await runJob();
+
+    expect(summary(first.entries)).toMatchObject({ sent: 1, failed: 0, cancelled: 0 });
+    expect(summary(second.entries)).toMatchObject({ sent: 0, failed: 0, cancelled: 0 });
+    expect(await mailTo(user.email)).toHaveLength(1);
+    expect(first.output).not.toContain("Add an alert");
+  });
 
   it("F06-TC15 fails when there is no database", async () => {
     for (const DATABASE_URL of ["postgresql://nobody:secret-pw@127.0.0.1:1/none", ""]) {

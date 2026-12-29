@@ -69,6 +69,8 @@ export type TimelineDetails = {
   status_update_posted: { updateId: string };
   incident_resolved: Record<string, never>;
   incident_reopened: Record<string, never>;
+  follow_up_added: { followUpId: string; description: string; owner: PersonRef };
+  follow_up_done: { followUpId: string; description: string };
 };
 
 export type TimelineView = {
