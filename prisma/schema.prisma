@@ -147,6 +147,9 @@ model Incident {
 
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
+  @@index([severity, declaredAt])
+  /// Substring search on titles. The migration creates the pg_trgm extension.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 model TimelineEntry {

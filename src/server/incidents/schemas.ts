@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const severitySchema = z.enum(["SEV1", "SEV2", "SEV3"], "Choose a severity.");
+export const severitySchema = z.enum(["SEV1", "SEV2", "SEV3"], "Choose a severity.");
 const userIdSchema = z.string("Choose an active member.");
 const versionSchema = z.int().positive();
 /** Impact and current understanding. Empty is allowed. */
