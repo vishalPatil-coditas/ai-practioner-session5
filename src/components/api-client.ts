@@ -24,12 +24,14 @@ export const MAIL_TIMEOUT_MS = 30_000;
 
 /**
  * Calls our API and never throws. No answer within the time-out counts as a network error. When
- * the session has ended, it also goes to sign-in and returns to this page afterwards.
+ * the session has ended, it also goes to sign-in and returns to this page, or to `returnTo`,
+ * afterwards.
  */
 export async function apiFetch<T>(
   url: string,
   init?: RequestInit,
   timeoutMs = REQUEST_TIMEOUT_MS,
+  returnTo?: string,
 ): Promise<ApiResult<T>> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
@@ -48,7 +50,7 @@ export async function apiFetch<T>(
   if (response.ok) return { ok: true, data: body as T };
 
   if (response.status === 401 && !url.startsWith("/api/auth/")) {
-    const here = window.location.pathname + window.location.search;
+    const here = returnTo ?? window.location.pathname + window.location.search;
     disableUnloadWarning();
     // A full load clears what the last user saw.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination

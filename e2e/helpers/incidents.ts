@@ -19,6 +19,8 @@ export async function declareIncident(
   { title, severity, practice }: { title: string; severity: Severity; practice?: boolean },
 ) {
   await page.getByRole("link", { name: "Declare incident" }).first().click();
+  // The list's search and severity filter have labels that match the ones below.
+  await expect(page).toHaveURL("/incidents/new");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Severity").selectOption(severity);
   if (practice) await page.getByLabel("Practice incident").check();

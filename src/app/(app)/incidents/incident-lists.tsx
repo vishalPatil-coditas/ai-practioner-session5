@@ -4,6 +4,7 @@ import { type Column, DataList } from "@/components/data-list";
 import { TextLink } from "@/components/text-link";
 import { Timestamp } from "@/components/timestamp";
 import { type IncidentSummary, personLabel } from "@/lib/incidents";
+import type { ListFilters } from "@/server/incidents/filters";
 import { listIncidents } from "@/server/incidents/queries";
 
 const COLUMNS: Column<IncidentSummary>[] = [
@@ -24,17 +25,42 @@ const COLUMNS: Column<IncidentSummary>[] = [
   { header: "Declared", cell: ({ declaredAt }) => <Timestamp value={declaredAt} /> },
 ];
 
-export async function IncidentLists({ canDeclare }: { canDeclare: boolean }) {
-  const { open, resolved } = await listIncidents();
+export async function IncidentLists({
+  filters,
+  canDeclare,
+}: {
+  filters: ListFilters;
+  canDeclare: boolean;
+}) {
+  const { open, resolved } = await listIncidents(filters);
+  const filtered = Object.values(filters).some((value) => value !== undefined);
+  const count = open.length + resolved.length;
+  const noMatch = filtered && count === 0;
   return (
     <>
-      <IncidentList title="Open" incidents={open}>
-        No open incidents.{" "}
-        {canDeclare && <TextLink href="/incidents/new">Declare an incident</TextLink>}
-      </IncidentList>
-      <IncidentList title="Resolved" incidents={resolved}>
-        No resolved incidents.
-      </IncidentList>
+      {/* Always there, so that a change of its text is announced. */}
+      <p role="status" className="text-muted-foreground empty:sr-only">
+        {noMatch
+          ? "No incidents match. Clear the search or filters."
+          : count > 0 && `${count} ${count === 1 ? "incident" : "incidents"}`}
+      </p>
+      {!noMatch && filters.status !== "resolved" && (
+        <IncidentList title="Open" incidents={open}>
+          {filtered ? (
+            "No open incidents match."
+          ) : (
+            <>
+              No open incidents.{" "}
+              {canDeclare && <TextLink href="/incidents/new">Declare an incident</TextLink>}
+            </>
+          )}
+        </IncidentList>
+      )}
+      {!noMatch && filters.status !== "open" && (
+        <IncidentList title="Resolved" incidents={resolved}>
+          {filtered ? "No resolved incidents match." : "No resolved incidents."}
+        </IncidentList>
+      )}
     </>
   );
 }
