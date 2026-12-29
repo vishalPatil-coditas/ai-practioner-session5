@@ -97,15 +97,21 @@ describe("changing an incident", () => {
     expect(await incidentData()).toEqual(before);
   });
 
-  it("refuses an out-of-date version and returns the current value", async () => {
-    await patch(member.cookie, id, { commsOwnerId: other.user.id, version: 1 });
+  it.each([
+    ["severity", "SEV1", "SEV2"],
+    ["leadId", "other", "member"],
+    ["commsOwnerId", "other", "member"],
+  ])("refuses an out-of-date %s and returns the current value", async (field, first, second) => {
+    const people: Record<string, string> = { member: member.user.id, other: other.user.id };
+    const value = (name: string) => people[name] ?? name;
+    await patch(member.cookie, id, { [field]: value(first), version: 1 });
     const before = await incidentData();
 
-    const stale = await patch(member.cookie, id, { commsOwnerId: member.user.id, version: 1 });
+    const stale = await patch(member.cookie, id, { [field]: value(second), version: 1 });
     expect(stale.status).toBe(409);
     expect(stale.body.error).toMatchObject({
       code: "conflict",
-      current: { value: other.user.id, version: 2 },
+      current: { value: value(first), version: 2 },
     });
     expect(await incidentData()).toEqual(before);
   });

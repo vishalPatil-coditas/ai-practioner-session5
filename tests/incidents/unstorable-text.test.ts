@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "../helpers/db";
-import { declare, patch } from "../helpers/incident-api";
+import { declare, patch, read } from "../helpers/incident-api";
 import { createTestIncident } from "../helpers/incidents";
-import { addAction, addAttempt, addNote, pictureData } from "../helpers/picture-api";
+import { addAction, addAttempt, addNote } from "../helpers/picture-api";
+import { postUpdate } from "../helpers/status-api";
 import { createTestUser } from "../helpers/users";
 
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
@@ -17,30 +18,27 @@ beforeEach(async () => {
 });
 
 describe("text the database cannot hold", () => {
-  it("refuses a null character on the field and stores nothing", async () => {
-    const text = "a\u0000b";
-    const owner = member.user.id;
-    const before = await pictureData();
+  it("is saved without null characters and half surrogate pairs", async () => {
+    const text = "a\u0000b\ud800c";
+    const clean = "ab\ufffdc";
 
-    for (const [field, send] of [
-      ["title", () => declare(member.cookie, { title: text, severity: "SEV3" })],
-      ["leadId", () => declare(member.cookie, { title: "Down", severity: "SEV3", leadId: text })],
-      ["leadId", () => patch(member.cookie, id, { leadId: text, version: 1 })],
-      ["commsOwnerId", () => patch(member.cookie, id, { commsOwnerId: text, version: 1 })],
-      ["impact", () => patch(member.cookie, id, { impact: text, version: 1 })],
-      ["understanding", () => patch(member.cookie, id, { understanding: text, version: 1 })],
-      [
-        "description",
-        () => addAttempt(member.cookie, id, { description: text, outcome: "worked" }),
-      ],
-      ["description", () => addAction(member.cookie, id, { description: text, ownerId: owner })],
-      ["ownerId", () => addAction(member.cookie, id, { description: "Restart", ownerId: text })],
-      ["text", () => addNote(member.cookie, id, { text })],
-    ] as const) {
-      const { status, body } = await send();
-      expect({ field, status }).toEqual({ field, status: 422 });
-      expect(Object.keys(body.error.fields)).toEqual([field]);
-    }
-    expect(await pictureData()).toEqual(before);
+    const declared = await declare(member.cookie, { title: text, severity: "SEV3" });
+    expect(declared.body.incident.title).toBe(clean);
+    const impact = await patch(member.cookie, id, { impact: text, version: 1 });
+    expect(impact.body.incident.impact).toBe(clean);
+    const attempt = await addAttempt(member.cookie, id, { description: text, outcome: "worked" });
+    expect(attempt.body.attempt.description).toBe(clean);
+    expect((await addNote(member.cookie, id, { text })).status).toBe(201);
+    expect((await postUpdate(member.cookie, id, { body: text })).body.update.body).toBe(clean);
+  });
+
+  it("counts as empty when nothing else is left", async () => {
+    expect((await addNote(member.cookie, id, { text: "\u0000 " })).status).toBe(422);
+  });
+
+  it("is refused or not found as an ID", async () => {
+    const action = { description: "Restart", ownerId: "a\u0000b" };
+    expect((await addAction(member.cookie, id, action)).status).toBe(422);
+    expect((await read(member.cookie, "a\u0000b")).status).toBe(404);
   });
 });

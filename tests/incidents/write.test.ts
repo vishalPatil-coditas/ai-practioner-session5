@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/server/db";
+import { declareIncident } from "@/server/incidents/service";
+import * as timeline from "@/server/incidents/timeline";
 import { writeIncident } from "@/server/incidents/write";
 import { resetDb } from "../helpers/db";
 import { incidentData, patch } from "../helpers/incident-api";
@@ -39,6 +41,17 @@ async function overlapping<T>(requests: () => Promise<T>[]): Promise<T[]> {
   });
   return Promise.all(running);
 }
+
+describe("declareIncident", () => {
+  it("F02-TC13 leaves no incident behind when its timeline entry cannot be written", async () => {
+    const before = await incidentData();
+    vi.spyOn(timeline, "addTimelineEntry").mockRejectedValueOnce(new Error("boom"));
+    await expect(
+      declareIncident(member.user, { title: "Checkout down", severity: "SEV1" }),
+    ).rejects.toThrow("boom");
+    expect(await incidentData()).toEqual(before);
+  });
+});
 
 describe("writeIncident", () => {
   it("F02-TC13 changes nothing when the change fails part way", async () => {

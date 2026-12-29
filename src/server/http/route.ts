@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { assertRole } from "@/server/auth/roles";
 import { type CurrentUser, requireUser } from "@/server/auth/session";
 import { describeError, log } from "@/server/log";
-import { AppError, errorResponse } from "./errors";
+import { AppError, errorResponse, notFound } from "./errors";
 import { assertSameOrigin } from "./origin";
 
 type RouteContext<P> = { params: Promise<P> };
@@ -16,7 +16,10 @@ export function publicRoute<P = object>(
     const requestId = randomUUID();
     const response = await respond(requestId, request, async () => {
       assertSameOrigin(request);
-      return handler({ request, params: await context.params, requestId });
+      const params = await context.params;
+      // No ID holds a null character, and PostgreSQL refuses to look one up.
+      if (JSON.stringify(params).includes("\\u0000")) throw notFound();
+      return handler({ request, params, requestId });
     });
     response.headers.set("x-request-id", requestId);
     return response;

@@ -7,8 +7,6 @@ import { getStatusUpdate } from "./updates";
 export const statusUpdateSchema = z.object({
   body: z
     .string("Enter an update.")
-    // PostgreSQL text cannot hold U+0000. It is invisible, so drop it: nobody could find it to fix.
-    .overwrite((value) => value.replaceAll("\u0000", ""))
     .trim()
     .min(1, "Enter an update.")
     .max(5000, "Use at most 5000 characters."),
