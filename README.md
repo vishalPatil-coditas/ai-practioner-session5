@@ -13,12 +13,12 @@ The whole plan is in the [docs](docs) folder, under [docs/sdd](docs/sdd). It is 
 
 ## Status
 
-The design and feature plans are written. F01 (access and users) is built: invites, sign-in, password reset, roles and user management. F02 (declare and organise) is built: declaring an incident, its severity and roles, the timeline, and the open and resolved lists. The Status page is a placeholder until F05. CI and infrastructure are planned but not set up.
+All nine [features](#features) are built: accounts and roles, declaring and organising incidents, live collaboration, the current picture, status updates and their emails, resolving with a postmortem, follow-ups with reminders, and incident search. CI and the infrastructure (the separate AWS account, HTTPS, the deploy pipeline, the scheduler for the job, backups and alarms) are planned but not set up, so the app runs only locally.
 
 ## Needs
 
 - Node.js 26 (see `.nvmrc`); 24 also works
-- Docker, for the local database and mail catcher
+- Docker with Compose, for the local database and mail catcher
 
 ## Set up
 
@@ -26,6 +26,7 @@ The design and feature plans are written. F01 (access and users) is built: invit
 npm ci
 cp .env.example .env
 npm run services:up
+# On the first start, give the database a few seconds to become healthy.
 npm run db:migrate
 npm run db:seed
 npm run dev
@@ -58,7 +59,34 @@ The app is at http://localhost:3000. Sign in with the `SEED_ADMIN_EMAIL` and `SE
 
 After changing `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` to add a migration and update the client.
 
-The tests use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. For the end-to-end tests, install the browsers once with `npx playwright install chromium webkit`. The full end-to-end run needs a mail catcher with failure injection enabled, as `compose.yaml` sets it (`MP_ENABLE_CHAOS`); after changing that file, run `npm run services:up` again. One test makes sending fail, so it runs last and alone.
+## Tests
+
+The tests need the services running (`npm run services:up`) but no `.env` file. They use their own databases, `incident_response_test` and `incident_response_e2e_test`, which are created on the first run and emptied by the tests. They share the mail catcher, so do not run the two suites at the same time.
+
+```sh
+npm ci
+npm run services:up
+npm test
+```
+
+### End to end
+
+Install the browsers once (on Linux add `--with-deps` for the system libraries), then run the suite:
+
+```sh
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+This builds the app, serves it on port 3100 (`E2E_PORT` changes it) and runs every scenario of the [test plan](docs/sdd/testing/e2e-plan.md) in desktop Chromium, and the phone ones in WebKit too. A server already listening on that port is used as it is, so stop it after changing the code. Traces and screenshots of failures are kept in `test-results/`.
+
+The order is set in `playwright.config.ts`: `empty-database` first, then `chromium` and `phone`, then `alone` and `alone-phone`, whose tests measure positions on a shared list, then `mail-outage`, which makes sending fail, and last `follow-through`, which empties the database. A project runs only after the ones before it have passed. To run one file alone:
+
+```sh
+npx playwright test e2e/follow-ups.spec.ts --project=chromium --no-deps
+```
+
+The mail catcher needs the settings in `compose.yaml`: failure injection (`MP_ENABLE_CHAOS`) and room for the more than 1,000 emails of a full run (`MP_MAX_MESSAGES`). After changing that file, run `npm run services:up` again. If a run is stopped while sending is made to fail, `docker compose restart mailpit` puts it right.
 
 ## The scheduled job
 

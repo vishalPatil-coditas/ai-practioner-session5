@@ -14,6 +14,8 @@ const env = {
   MAIL_FROM: "Incident Response <noreply@example.com>",
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: process.env.SMTP_PORT ?? "1025",
+  // A `.env` with an allow list would otherwise hold back the emails the tests wait for.
+  EMAIL_ALLOWLIST: "",
   SIGNIN_MAX_FAILURES: "5",
   TEAM_TIME_ZONE: "Asia/Kolkata",
 };
@@ -36,7 +38,8 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: ["empty-lists.spec.ts", "mail-outage.spec.ts"],
+      testIgnore: ["empty-lists.spec.ts", "mail-outage.spec.ts", "follow-through.spec.ts"],
+      grepInvert: /@alone/,
       dependencies: ["empty-database"],
       use: { ...devices["Desktop Chrome"] },
     },
@@ -49,16 +52,38 @@ export default defineConfig({
         "status-emails.spec.ts",
         "touch-targets.spec.ts",
         "follow-ups.spec.ts",
+        "long-names.spec.ts",
       ],
       grep: /E2E-0[4568]|touch targets|@phone/,
+      grepInvert: /@alone/,
       dependencies: ["empty-database"],
       use: { ...devices["iPhone 13"] },
     },
-    // Runs last and alone: while it makes sending fail, no other test could send mail.
+    // One at a time: these measure where a row is on a page that lists every test's follow-ups.
+    {
+      name: "alone",
+      grep: /@alone/,
+      dependencies: ["chromium", "phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "alone-phone",
+      grep: /@alone/,
+      dependencies: ["alone"],
+      use: { ...devices["iPhone 13"] },
+    },
+    // Runs after the others and alone: while it makes sending fail, no other test could send mail.
     {
       name: "mail-outage",
       testMatch: "mail-outage.spec.ts",
-      dependencies: ["chromium", "phone"],
+      dependencies: ["alone-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Runs last and alone: it empties the database, to count its own follow-ups only.
+    {
+      name: "follow-through",
+      testMatch: "follow-through.spec.ts",
+      dependencies: ["mail-outage"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

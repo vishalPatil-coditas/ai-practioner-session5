@@ -1,9 +1,15 @@
-// The postmortem screen is F07, so follow-ups are created through the API.
-import { execFileSync } from "node:child_process";
+// Where adding one is not what is under test, follow-ups are added through the API.
+import { readFile } from "node:fs/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { getDb } from "@/server/db";
 import { dateInZone, toDbDate } from "@/server/followups/dates";
-import { createNamedUser, createTestIncident } from "./helpers/incidents";
+import {
+  createNamedUser,
+  createTestIncident,
+  declareIncident,
+  postThroughComposer,
+} from "./helpers/incidents";
+import { runJob } from "./helpers/job";
 import { mailTo, waitForMail } from "./helpers/mail";
 import { newPerson, signIn } from "./helpers/users";
 
@@ -11,6 +17,7 @@ import { newPerson, signIn } from "./helpers/users";
 const LIVE = { timeout: 30_000 };
 const OVERDUE_DAY = "2020-01-05";
 const FUTURE_DAY = "2099-01-08";
+const WARNING = "Do not paste passwords, keys or customer data.";
 
 type NamedUser = Awaited<ReturnType<typeof createNamedUser>>;
 
@@ -50,6 +57,20 @@ async function addFollowUp(
 
 const row = (page: Page, description: string) =>
   page.getByRole("row").filter({ hasText: description });
+
+/** The follow-ups of a postmortem page, and one of them. */
+const block = (page: Page) => page.getByRole("region", { name: "Follow-ups" });
+const item = (page: Page, description: string) =>
+  block(page).getByRole("listitem").filter({ hasText: description });
+const newText = (page: Page) => page.getByRole("textbox", { name: "New follow-up" });
+const newOwner = (page: Page) => block(page).getByLabel("Owner");
+const newDue = (page: Page) => block(page).getByLabel("Due date");
+
+async function fillFollowUp(page: Page, owner: NamedUser, description: string, dueDate: string) {
+  await newText(page).fill(description);
+  await newOwner(page).selectOption(owner.id);
+  await newDue(page).fill(dueDate);
+}
 
 /** Marks the document, to tell later that it was not loaded again. */
 const mark = (page: Page) => page.evaluate(() => Object.assign(window, { sameDocument: true }));
@@ -94,33 +115,132 @@ test("F08-TC08 a follow-up is marked done from its row", async ({ browser }) => 
   await expect(reader.locator("main button")).toHaveCount(0);
   await expect(reader.getByRole("columnheader", { name: "Action" })).toHaveCount(0);
 
-  // The page it opens is F07's.
   await page.getByRole("link", { name: late }).click();
   await expect(page).toHaveURL(`/incidents/${incidentId}/postmortem`);
+  await expect(item(page, late)).toContainText("Done 2 Mar 2026");
+  await expect(item(page, later)).toContainText("Open");
 });
 
-test("F08-TC23 a practice follow-up carries the badge and sends no reminder", async ({
+test("F08-TC22 HTML typed into a follow-up is warned about and shown as text", async ({
   browser,
 }) => {
   const member = await createNamedUser("Mia");
+  const page = await personAt(browser, member, "/incidents");
+  const incidentId = await postmortem(page, member, `Markup ${member.id.slice(-6)}`);
+  await page.goto(`/incidents/${incidentId}/postmortem`);
+  const dialogs: string[] = [];
+  page.on("dialog", (raised) => {
+    dialogs.push(raised.message());
+    void raised.dismiss();
+  });
+
+  await expect(newText(page)).toHaveAccessibleDescription(WARNING);
+  await expect(block(page).getByText(WARNING)).toBeVisible();
+  const markup = `<img src=x onerror=alert(1)> <b>bold</b> ${member.id.slice(-6)}`;
+  await fillFollowUp(page, member, markup, FUTURE_DAY);
+  await block(page).getByRole("button", { name: "Add follow-up" }).click();
+
+  await expect(item(page, markup)).toBeVisible();
+  await expect(newText(page)).toHaveValue("");
+  await expect(block(page).locator("img, b")).toHaveCount(0);
+  await page.goto("/follow-ups");
+  await expect(row(page, markup)).toBeVisible();
+  await expect(page.locator("main img, main b")).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+});
+
+test("F08-TC23 E2E-13 a practice run carries the badge everywhere and sends no email", async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const member = await createNamedUser("Mia");
   const drillOwner = await createNamedUser("Dee");
   const realOwner = await createNamedUser("Rae");
+  const subscriber = await createNamedUser("Sue", "viewer");
   const tag = member.id.slice(-6);
-  const page = await personAt(browser, member, "/incidents");
-  const drill = await postmortem(page, member, `Drill ${tag}`, true);
-  const real = await postmortem(page, member, `Checkout ${tag}`);
+  const title = `Drill ${tag}`;
+  const [practise, check] = [`Practise the rollback ${tag}`, `Add a check ${tag}`];
   const today = dateInZone(new Date(), process.env.TEAM_TIME_ZONE!);
-  await addFollowUp(page, drill, drillOwner, `Practise the rollback ${tag}`, today);
-  await addFollowUp(page, real, realOwner, `Add a check ${tag}`, today);
+  const page = await personAt(browser, member, "/incidents");
+  const badge = page.getByRole("main").getByText("Practice", { exact: true });
+
+  await declareIncident(page, { title, severity: "SEV2", practice: true });
+  const incidentPath = new URL(page.url()).pathname;
+  const incidentId = incidentPath.split("/").pop()!;
+  await expect(badge).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post (no email: practice)" })).toBeVisible();
+  await postThroughComposer(page, "Pretend rollback in progress.");
+  await page.goto("/status");
+  await expect(page.getByRole("article").filter({ hasText: title })).toContainText("Practice");
+  await page.goto("/incidents");
+  await expect(row(page, title)).toContainText("Practice");
+
+  await page.goto(incidentPath);
+  await page.getByRole("button", { name: "Resolve", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Resolve" }).click();
+  await expect(page).toHaveURL(`${incidentPath}/postmortem`);
+  await expect(badge).toBeVisible();
+  await fillFollowUp(page, drillOwner, practise, today);
+  await block(page).getByRole("button", { name: "Add follow-up" }).click();
+  await expect(item(page, practise)).toContainText("Open");
+  // A real one due the same day, to show that the job did send.
+  const real = await postmortem(page, member, `Checkout ${tag}`);
+  await addFollowUp(page, real, realOwner, check, today);
 
   await page.goto("/follow-ups");
-  await expect(row(page, `Practise the rollback ${tag}`)).toContainText("Practice");
-  await expect(row(page, `Add a check ${tag}`)).not.toContainText("Practice");
-
-  execFileSync("npx", ["tsx", "src/jobs/run.ts"], { stdio: "pipe", env: process.env });
-  const reminder = await waitForMail(realOwner.email);
-  expect(reminder.subject).toBe(`Follow-up due: Add a check ${tag}`);
+  await expect(row(page, practise)).toContainText("Practice");
+  await expect(row(page, check)).not.toContainText("Practice");
+  await runJob();
+  expect((await waitForMail(realOwner.email)).subject).toBe(`Follow-up due: ${check}`);
   expect(await mailTo(drillOwner.email)).toHaveLength(0);
+  const aboutDrill = (await mailTo(subscriber.email)).filter((mail) =>
+    mail.Subject.includes(title),
+  );
+  expect(aboutDrill).toEqual([]);
+  expect(await getDb().emailDelivery.count({ where: { incidentId } })).toBe(0);
+
+  await page.goto(`${incidentPath}/postmortem`);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Export Markdown" }).click(),
+  ]);
+  const exported = await readFile(await file.path(), "utf8");
+  expect(exported.split("\n")[0]).toBe(`# [PRACTICE] ${title}`);
+  expect(exported).toContain(practise);
+});
+
+test("F08-TC24 a completion reaches S06 and S07 while a follow-up is half typed", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const member = await createNamedUser("Mia");
+  const other = await createNamedUser("Sam");
+  const tag = member.id.slice(-6);
+  const [existing, typed] = [`Restart steps ${tag}`, `Half typed ${tag}`];
+  const colleague = await personAt(browser, other, "/incidents");
+  const incidentId = await postmortem(colleague, other, `Slow search ${tag}`);
+  await addFollowUp(colleague, incidentId, member, existing, FUTURE_DAY);
+  const path = `/incidents/${incidentId}/postmortem`;
+  await colleague.goto(path);
+
+  const typing = await personAt(browser, member, path);
+  const list = await typing.context().newPage();
+  await list.goto("/follow-ups");
+  await expect(row(list, existing)).toContainText("Open");
+  await fillFollowUp(typing, member, typed, FUTURE_DAY);
+  await newText(typing).focus();
+  await mark(typing);
+  await mark(list);
+
+  await colleague.getByRole("button", { name: `Mark done: ${existing}` }).click();
+
+  await expect(item(typing, existing)).toContainText("Done", LIVE);
+  await expect(row(list, existing)).toContainText("Done", LIVE);
+  await expect(newText(typing)).toHaveValue(typed);
+  await expect(newText(typing)).toBeFocused();
+  await expect(newOwner(typing)).toHaveValue(member.id);
+  await expect(newDue(typing)).toHaveValue(FUTURE_DAY);
+  expect([await marked(typing), await marked(list)]).toEqual([true, true]);
 });
 
 test("F08-TC24 the list follows other people's work and the date", async ({ browser }) => {
@@ -177,7 +297,7 @@ async function hold(page: Page, description: string) {
 
 test(
   "F08 marking done keeps the reader's place, unless it was done by keyboard",
-  { tag: "@phone" },
+  { tag: "@alone" },
   async ({ browser }, testInfo) => {
     test.setTimeout(90_000);
     const member = await createNamedUser("Mia");
@@ -186,7 +306,7 @@ test(
     const incidentId = await postmortem(page, member, `Long list ${tag}`);
     // Due before anything else, and apart from the other browser's run, so that these stay
     // together at the head of the list and their done rows end up far below.
-    const year = testInfo.project.name === "phone" ? 1998 : 2000;
+    const year = testInfo.project.name === "alone-phone" ? 1998 : 2000;
     const [above, tapped] = [`Above ${tag}`, `Tapped ${tag}`];
     const [taken, keyed] = [`Taken ${tag}`, `Keyed ${tag}`];
     await addFollowUp(page, incidentId, member, above, `${year}-01-01`);

@@ -405,6 +405,20 @@ test("F05-TC17 E2E-12 the overdue prompt reaches the lead and communications own
   await expect(prompts(leadPage)).toHaveCount(0, LIVE);
 });
 
+test("F05-TC17 @phone the overdue prompt marks a practice incident", async ({ browser }) => {
+  const lead = await createNamedUser("Lena");
+  const tag = lead.id.slice(-6);
+  const real = await overdueIncident(lead, `Search ${tag}`, "SEV1");
+  const drill = await overdueIncident(lead, `Drill ${tag}`, "SEV2");
+  await getDb().incident.update({ where: { id: drill.id }, data: { isPractice: true } });
+
+  const page = await personAt(browser, lead, "/account");
+  await expect(prompts(page)).toHaveText([
+    `Status update overdue on “${real.title}”. Post an update`,
+    `Status update overdue on “${drill.title}”. Practice Post an update`,
+  ]);
+});
+
 test("F05-TC17 a page that refreshes after a post asks again at once", async ({ browser }) => {
   const lead = await createNamedUser("Lena");
   const incident = await overdueIncident(lead, `Uploads ${lead.id.slice(-6)}`, "SEV1");

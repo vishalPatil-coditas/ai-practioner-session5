@@ -22,6 +22,8 @@ services:
     environment:
       # Lets the end-to-end tests make sending fail.
       MP_ENABLE_CHAOS: "true"
+      # One end-to-end run sends over 1,000 emails, and the tests read them back.
+      MP_MAX_MESSAGES: "5000"
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"

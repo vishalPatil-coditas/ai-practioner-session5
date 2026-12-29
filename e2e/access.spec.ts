@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { createInviteToken } from "@/server/auth/links";
 import { getDb } from "@/server/db";
 import {
   changeSeverity,
@@ -171,9 +172,95 @@ test("a form sent before the page's script is ready keeps the password out of th
 }) => {
   const page = await newPerson(browser, { javaScriptEnabled: false });
   await page.goto("/sign-in");
-  await submitSignIn(page, uniqueEmail());
+  await page.getByLabel("Email").fill(uniqueEmail());
+  await page.getByLabel("Password").fill(TEST_PASSWORD);
+  // The button waits for the script, and Enter goes through the button.
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
+  await page.getByLabel("Password").press("Enter");
+
+  // A form that is sent all the same carries its fields in the body, not the address.
+  const sent = page.waitForRequest((request) => request.isNavigationRequest());
+  await page.locator("form").evaluate((form: HTMLFormElement) => form.submit());
+  expect((await sent).method()).toBe("POST");
   await page.waitForLoadState();
   expect(page.url()).not.toContain("password");
+});
+
+/** Opens `path` with the page's script held back, and returns what lets it through. */
+async function withoutScript(page: Page, path: string): Promise<() => void> {
+  const held = Promise.withResolvers<void>();
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return () => held.resolve();
+}
+
+test("sign in waits for the page's script and keeps what was typed", async ({ browser }) => {
+  const { user } = await createTestUser();
+  const page = await newPerson(browser);
+  const release = await withoutScript(page, "/sign-in");
+  const button = page.getByRole("button", { name: "Sign in" });
+
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(TEST_PASSWORD);
+  await expect(button).toBeDisabled();
+  release();
+  await button.click();
+  await expect(page).toHaveURL("/incidents");
+});
+
+test("the reset and set password forms wait for the script and keep what was typed", async ({
+  browser,
+}) => {
+  const { user } = await createTestUser();
+  const page = await newPerson(browser);
+  let release = await withoutScript(page, "/forgot-password");
+  let button = page.getByRole("button", { name: "Email me a link" });
+  await page.getByLabel("Email").fill(user.email);
+  await expect(button).toBeDisabled();
+  release();
+  await button.click();
+  await expect(
+    page.getByText("If that account exists, a reset link has been emailed."),
+  ).toBeVisible();
+
+  const { user: invited } = await createTestUser({ state: "invited" });
+  const token = await createInviteToken(getDb(), invited.id);
+  const invitee = await newPerson(browser);
+  release = await withoutScript(invitee, `/set-password?token=${token}`);
+  button = invitee.getByRole("button", { name: "Set password" });
+  await invitee.getByLabel("Your name").fill("Typed Early");
+  await invitee.getByLabel("New password").fill(NEW_PASSWORD);
+  await expect(button).toBeDisabled();
+  release();
+  await button.click();
+  await expect(invitee.getByRole("heading", { level: 1 })).toHaveText("Password set");
+  const saved = await getDb().user.findUniqueOrThrow({ where: { id: invited.id } });
+  expect(saved.name).toBe("Typed Early");
+});
+
+test("declaring waits for the page's script and keeps every choice", async ({ browser }) => {
+  const member = await createNamedUser("Mia");
+  const lead = await createNamedUser("Lena");
+  const page = await newPerson(browser);
+  await signIn(page, member.email);
+  const release = await withoutScript(page, "/incidents/new");
+  const button = page.getByRole("button", { name: "Declare incident" });
+  const title = `Typed early ${member.id.slice(-6)}`;
+
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Severity").selectOption("SEV2");
+  await page.getByLabel("Lead").selectOption(lead.id);
+  await page.getByLabel("Practice incident").check();
+  await expect(button).toBeDisabled();
+  release();
+  await button.click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  const declared = await getDb().incident.findFirstOrThrow({ where: { title } });
+  expect(declared).toMatchObject({ severity: "SEV2", leadId: lead.id, isPractice: true });
 });
 
 test("F01-TC32 an admin manages users on a phone", async ({ browser }) => {
