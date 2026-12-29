@@ -23,6 +23,8 @@ export function publicRoute<P = object>(
       return handler({ request, params, requestId });
     });
     response.headers.set("x-request-id", requestId);
+    // No answer may be kept: the browser would still show it after sign-out.
+    response.headers.set("cache-control", "private, no-store");
     return response;
   };
 }

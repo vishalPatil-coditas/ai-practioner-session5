@@ -38,6 +38,9 @@ export const POST = publicRoute(async ({ request }) => {
     if (isAPIError(error) && error.statusCode === 400) throw linkNoLongerWorks();
     throw error;
   }
+  // The reset ends the sessions before it saves the hash, so a sign-in with the old password can
+  // still slip in until it commits. This ends that one; sign-in itself refuses any made later.
+  await getDb().session.deleteMany({ where: { userId: user.id } });
   await deleteLinks(getDb(), user.id);
   return Response.json({ ok: true });
 });

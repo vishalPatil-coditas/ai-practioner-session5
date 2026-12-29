@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { PATCH as patchUser } from "@/app/api/users/[id]/route";
 import { getDb } from "@/server/db";
-import { apiRoute } from "@/server/http/route";
-import { parseBody } from "@/server/http/validate";
+import { apiRoute, publicRoute } from "@/server/http/route";
+import { MAX_BODY_BYTES, parseBody } from "@/server/http/validate";
 import { resetDb } from "../helpers/db";
 import { call } from "../helpers/http";
 import { createTestUser } from "../helpers/users";
@@ -93,6 +93,13 @@ describe("apiRoute", () => {
     logged.mockRestore();
   });
 
+  it("lets no answer be kept, whether it holds data or an error", async () => {
+    const { cookie } = await createTestUser();
+    for (const { response } of [await call(read, {}, { cookie }), await call(read, {})]) {
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
   it("answers 422 with one message per field, and for a body that is not JSON", async () => {
     const { cookie } = await createTestUser();
     const route = apiRoute({}, async ({ request }) =>
@@ -102,5 +109,57 @@ describe("apiRoute", () => {
     expect(invalid.status).toBe(422);
     expect(Object.keys(invalid.body.error.fields)).toEqual(["title"]);
     expect((await call(route, {}, { method: "POST", cookie })).status).toBe(422);
+  });
+});
+
+describe("request body limit", () => {
+  const route = publicRoute(async ({ request }) =>
+    Response.json(await parseBody(request, z.object({ title: z.string() }))),
+  );
+  const send = (body: BodyInit, headers: Record<string, string> = {}) =>
+    route(
+      new Request("http://localhost:3000/api/test", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000", ...headers },
+        body,
+        duplex: "half",
+      } as RequestInit),
+      { params: Promise.resolve({}) },
+    );
+  const json = (length: number) => JSON.stringify({ title: "x".repeat(length) });
+
+  it("takes a body up to the limit and refuses a larger one", async () => {
+    const overhead = json(0).length;
+    expect((await send(json(MAX_BODY_BYTES - overhead))).status).toBe(200);
+
+    const refused = await send(json(MAX_BODY_BYTES - overhead + 1));
+    expect(refused.status).toBe(422);
+    expect((await refused.json()).error).toMatchObject({ code: "invalid", fields: {} });
+  });
+
+  it("refuses a declared length that is too large without reading the body", async () => {
+    const pull = vi.fn();
+    const body = new ReadableStream({ pull }, { highWaterMark: 0 });
+    const response = await send(body, { "content-length": String(MAX_BODY_BYTES + 1) });
+    expect(response.status).toBe(422);
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a body of no declared length once it is too large", async () => {
+    const cancel = vi.fn();
+    const chunk = new Uint8Array(64 * 1024).fill(32);
+    let sent = 0;
+    const body = new ReadableStream({
+      // Ends at 16 MiB, so that a route with no limit fails here and does not hang.
+      pull(controller) {
+        if (sent === 256) return controller.close();
+        sent++;
+        controller.enqueue(chunk);
+      },
+      cancel,
+    });
+    expect((await send(body)).status).toBe(422);
+    expect(cancel).toHaveBeenCalled();
+    expect(sent).toBeLessThan(10);
   });
 });

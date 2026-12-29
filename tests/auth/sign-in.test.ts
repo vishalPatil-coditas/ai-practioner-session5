@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "@/app/api/auth/[...all]/route";
+import { POST as setPasswordRoute } from "@/app/api/auth/set-password/route";
+import { createInviteToken } from "@/server/auth/links";
 import { getDb } from "@/server/db";
+import { MAX_BODY_BYTES } from "@/server/http/validate";
 import { resetDb } from "../helpers/db";
 import { call } from "../helpers/http";
+import { waitingOnLocks } from "../helpers/incident-lock";
 import { cookieFrom, createTestUser, TEST_PASSWORD, uniqueEmail } from "../helpers/users";
 
 const signIn = (email: string, password: string, address = "203.0.113.1") =>
@@ -49,6 +53,80 @@ describe("sign-in", () => {
       expect(response.headers.getSetCookie()).toEqual([]);
     }
     expect(await getDb().session.count()).toBe(sessionsBefore);
+  });
+});
+
+describe("request body limit", () => {
+  it("refuses an oversized body before signing anyone in", async () => {
+    const { user } = await createTestUser();
+    const sessions = await getDb().session.count();
+    const result = await call(
+      POST,
+      { all: ["sign-in", "email"] },
+      {
+        method: "POST",
+        body: { email: user.email, password: TEST_PASSWORD, padding: "x".repeat(MAX_BODY_BYTES) },
+      },
+    );
+    expect(result.status).toBe(422);
+    expect(await getDb().session.count()).toBe(sessions);
+  });
+});
+
+/** F01 AC6: a reset ends the sessions of whoever knew the old password. */
+describe("sign-in with the old password while a reset is under way", () => {
+  const NEW_PASSWORD = "a brand new password";
+
+  async function userWithResetLink() {
+    const { user } = await createTestUser();
+    const token = await createInviteToken(getDb(), user.id);
+    const reset = () =>
+      call(setPasswordRoute, {}, { method: "POST", body: { token, password: NEW_PASSWORD } });
+    return { user, reset };
+  }
+
+  const lockWaiter = () =>
+    vi.waitFor(async () => expect(await waitingOnLocks()).toBe(1), { timeout: 5000 });
+
+  it("refuses it when the reset finishes before its session is made", async () => {
+    const { user, reset } = await userWithResetLink();
+    let signingIn!: ReturnType<typeof signIn>;
+    // The user row is held, so the sign-in has checked the password and cannot add the session.
+    await getDb().$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+        signingIn = signIn(user.email, TEST_PASSWORD);
+        await lockWaiter();
+        expect((await reset()).status).toBe(200);
+      },
+      { timeout: 15_000 },
+    );
+
+    const result = await signingIn;
+    expect(result.status).toBe(401);
+    expect(result.response.headers.getSetCookie()).toEqual([]);
+    expect(await getDb().session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("ends its session when it is made while the reset is not yet saved", async () => {
+    const { user, reset } = await userWithResetLink();
+    let resetting!: ReturnType<typeof reset>;
+    let cookie = "";
+    // The account row is held, so the reset has ended the sessions and cannot save the hash.
+    await getDb().$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "Account" WHERE "userId" = ${user.id} FOR UPDATE`;
+        resetting = reset();
+        await lockWaiter();
+        const result = await signIn(user.email, TEST_PASSWORD);
+        expect(result.status).toBe(200);
+        cookie = cookieFrom(result.response);
+      },
+      { timeout: 15_000 },
+    );
+
+    expect((await resetting).status).toBe(200);
+    expect((await call(GET, { all: ["get-session"] }, { cookie })).body).toBeNull();
   });
 });
 

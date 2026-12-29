@@ -1,7 +1,7 @@
 import { expect, vi } from "vitest";
 import { getDb } from "@/server/db";
 
-async function waitingOnLocks(): Promise<number> {
+export async function waitingOnLocks(): Promise<number> {
   const [row] = await getDb().$queryRaw<{ count: number }[]>`
     SELECT count(*)::int AS count FROM pg_stat_activity
     WHERE datname = current_database() AND wait_event_type = 'Lock'`;

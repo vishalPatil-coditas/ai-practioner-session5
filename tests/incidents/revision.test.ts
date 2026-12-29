@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET as incidentRevision } from "@/app/api/incidents/[id]/revision/route";
 import { GET as listRevision } from "@/app/api/incidents/revision/route";
+import { getDb } from "@/server/db";
 import { deactivateUser } from "@/server/users/service";
 import { resetDb } from "../helpers/db";
 import { call } from "../helpers/http";
@@ -28,7 +29,7 @@ describe("revision routes", () => {
     const before = await incidentToken(member.cookie, id);
     expect(before.status).toBe(200);
     expect(before.body).toEqual({ token: "1" });
-    expect(before.response.headers.get("cache-control")).toBe("no-store");
+    expect(before.response.headers.get("cache-control")).toBe("private, no-store");
 
     await patch(member.cookie, id, { severity: "SEV1", version: 1 });
     expect((await incidentToken(member.cookie, id)).body).toEqual({ token: "2" });
@@ -41,7 +42,7 @@ describe("revision routes", () => {
   it("F03-TC02 gives a list token that differs after a declare and after a change", async () => {
     const first = await listToken(member.cookie);
     expect(first.body).toEqual({ token: "1.1" });
-    expect(first.response.headers.get("cache-control")).toBe("no-store");
+    expect(first.response.headers.get("cache-control")).toBe("private, no-store");
 
     await createTestIncident(member.user);
     expect((await listToken(member.cookie)).body).toEqual({ token: "2.2" });
@@ -63,6 +64,17 @@ describe("revision routes", () => {
     const resolvedOther = (await createTestIncident(member.user)).id;
     await resolveTestIncident(resolvedHeld);
     await resolveTestIncident(resolvedOther);
+    // Holds only an action here.
+    const resolvedAction = (await createTestIncident(member.user)).id;
+    await getDb().action.create({
+      data: {
+        incidentId: resolvedAction,
+        description: "Roll back",
+        ownerId: leaving.user.id,
+        createdById: member.user.id,
+      },
+    });
+    await resolveTestIncident(resolvedAction);
     const tokens = async () => {
       const read = async (incident: string) =>
         (await incidentToken(member.cookie, incident)).body.token;
@@ -70,14 +82,25 @@ describe("revision routes", () => {
         open: await read(id),
         resolvedHeld: await read(resolvedHeld),
         resolvedOther: await read(resolvedOther),
+        resolvedAction: await read(resolvedAction),
       };
     };
-    expect(await tokens()).toEqual({ open: "1", resolvedHeld: "1", resolvedOther: "1" });
+    expect(await tokens()).toEqual({
+      open: "1",
+      resolvedHeld: "1",
+      resolvedOther: "1",
+      resolvedAction: "1",
+    });
 
     await deactivateUser(admin.user, leaving.user.id);
 
-    expect(await tokens()).toEqual({ open: "2", resolvedHeld: "2", resolvedOther: "1" });
-    expect((await listToken(member.cookie)).body).toEqual({ token: "3.5" });
+    expect(await tokens()).toEqual({
+      open: "2",
+      resolvedHeld: "2",
+      resolvedOther: "1",
+      resolvedAction: "2",
+    });
+    expect((await listToken(member.cookie)).body).toEqual({ token: "4.7" });
   });
 
   it("F03-TC03 needs a session, and a viewer's is enough", async () => {
