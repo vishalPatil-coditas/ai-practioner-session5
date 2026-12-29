@@ -6,6 +6,7 @@ import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { safeNextPath } from "@/server/auth/next-path";
 import { landingPath, type Role } from "@/server/auth/roles";
 
 const NO_ERRORS: Record<string, string> = {};
@@ -30,7 +31,7 @@ export function SignInForm({ next }: { next: string | null }) {
     );
     if (result.ok) {
       // A full load, so no page cached for another user is shown.
-      window.location.assign(next ?? landingPath(result.data.user.role));
+      window.location.assign(safeNextPath(next, landingPath(result.data.user.role)));
       return;
     }
     setBusy(false);
