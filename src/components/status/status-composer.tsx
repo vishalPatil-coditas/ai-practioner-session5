@@ -35,7 +35,7 @@ export function StatusComposer({ incidentId, userId, canEdit, resolved, isPracti
 
   return (
     // The margin leaves the block's heading, not just the box, clear of the sticky bar.
-    <div ref={ref} id={ANCHOR} className="scroll-mt-32 empty:hidden">
+    <div ref={ref} id={ANCHOR} className="scroll-mt-44 empty:hidden">
       <EntryForm
         draftKey={draftKey(userId, incidentId, "status-update")}
         label="New update"
