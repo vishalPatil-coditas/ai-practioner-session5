@@ -26,7 +26,27 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // Runs first, while there are no incidents.
+    {
+      name: "empty-database",
+      testMatch: "empty-lists.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "chromium",
+      testIgnore: "empty-lists.spec.ts",
+      dependencies: ["empty-database"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "phone",
+      testMatch: "declare.spec.ts",
+      grep: /E2E-04/,
+      dependencies: ["empty-database"],
+      use: { ...devices["iPhone 13"] },
+    },
+  ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
     url: `${baseURL}/api/health`,

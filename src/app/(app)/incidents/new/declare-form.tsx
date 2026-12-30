@@ -1,0 +1,92 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { apiFetch, jsonBody } from "@/components/api-client";
+import { FormField, SelectField } from "@/components/form-field";
+import { MemberPicker } from "@/components/member-picker";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { type IncidentView, type PersonRef, SEVERITY_MEANINGS } from "@/lib/incidents";
+
+type Props = { currentUserId: string; members: PersonRef[] };
+
+const NO_ERRORS: Record<string, string> = {};
+
+export function DeclareForm({ currentUserId, members }: Props) {
+  const router = useRouter();
+  const [leadId, setLeadId] = useState(currentUserId);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [fields, setFields] = useState(NO_ERRORS);
+  const formRef = useFocusInvalid(fields);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    setFields(NO_ERRORS);
+
+    const result = await apiFetch<{ incident: IncidentView }>(
+      "/api/incidents",
+      jsonBody("POST", {
+        title: data.get("title"),
+        severity: data.get("severity") ?? undefined,
+        leadId,
+        isPractice: data.has("isPractice"),
+      }),
+    );
+    // Stays busy while the incident page loads, so it cannot be declared twice.
+    if (result.ok) return router.push(`/incidents/${result.data.incident.id}`);
+
+    setBusy(false);
+    if (result.fields) setFields(result.fields);
+    else setError(result.message);
+  }
+
+  return (
+    <form
+      ref={formRef}
+      method="post"
+      onSubmit={submit}
+      noValidate
+      className="grid max-w-xl gap-4 rounded-lg border border-border bg-card p-4"
+    >
+      {error && <Alert>{error}</Alert>}
+      <FormField label="Title" name="title" autoComplete="off" required error={fields.title} />
+      <SelectField
+        label="Severity"
+        name="severity"
+        defaultValue=""
+        required
+        error={fields.severity}
+      >
+        <option value="" disabled>
+          Choose a severity
+        </option>
+        {Object.entries(SEVERITY_MEANINGS).map(([level, meaning]) => (
+          <option key={level} value={level}>
+            {level}: {meaning}
+          </option>
+        ))}
+      </SelectField>
+      <MemberPicker
+        label="Lead"
+        members={members}
+        value={leadId}
+        onChange={(value) => setLeadId(value!)}
+        error={fields.leadId}
+      />
+      <label className="flex min-h-10 items-center gap-2">
+        <input type="checkbox" name="isPractice" className="size-5 accent-primary" />
+        Practice incident
+      </label>
+      <Button type="submit" variant="primary" busy={busy} className="justify-self-start">
+        Declare incident
+      </Button>
+    </form>
+  );
+}

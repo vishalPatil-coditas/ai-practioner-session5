@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/server/auth/roles";
+import { hasRole, type Role } from "@/server/auth/roles";
 import { navItemsFor } from "./nav-items";
 
 export function TopBar({ role }: { role: Role }) {
@@ -17,7 +17,7 @@ export function TopBar({ role }: { role: Role }) {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
         <span className="mr-auto font-semibold sm:mr-0">Incident Response</span>
         <Button
-          className="sm:hidden"
+          className="order-1 sm:hidden"
           aria-expanded={open}
           aria-controls="main-nav"
           onClick={() => setOpen(!open)}
@@ -27,7 +27,10 @@ export function TopBar({ role }: { role: Role }) {
         <nav
           id="main-nav"
           aria-label="Main"
-          className={cn("w-full flex-col sm:flex sm:w-auto sm:flex-row", open ? "flex" : "hidden")}
+          className={cn(
+            "order-2 w-full flex-col sm:order-none sm:flex sm:w-auto sm:flex-row",
+            open ? "flex" : "hidden",
+          )}
         >
           {navItemsFor(role).map(({ href, label }) => {
             const current = pathname === href || pathname.startsWith(`${href}/`);
@@ -44,6 +47,16 @@ export function TopBar({ role }: { role: Role }) {
             );
           })}
         </nav>
+        {hasRole({ role }, "member") && (
+          <Link
+            href="/incidents/new"
+            className={cn(buttonVariants({ variant: "primary" }), "sm:ml-auto")}
+          >
+            <span>
+              Declare<span className="sr-only sm:not-sr-only"> incident</span>
+            </span>
+          </Link>
+        )}
       </div>
     </header>
   );

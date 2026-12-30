@@ -32,6 +32,10 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+
+  ledIncidents    Incident[]      @relation("IncidentLead")
+  ownedIncidents  Incident[]      @relation("IncidentCommsOwner")
+  timelineEntries TimelineEntry[]
 }
 
 model Session {
@@ -89,4 +93,55 @@ model RateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+}
+
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+}
+
+enum IncidentStatus {
+  open
+  resolved
+}
+
+model Incident {
+  id           String         @id @default(cuid())
+  title        String
+  severity     Severity
+  status       IncidentStatus @default(open)
+  isPractice   Boolean        @default(false)
+  leadId       String
+  lead         User           @relation("IncidentLead", fields: [leadId], references: [id], onDelete: Restrict)
+  commsOwnerId String?
+  commsOwner   User?          @relation("IncidentCommsOwner", fields: [commsOwnerId], references: [id], onDelete: Restrict)
+  declaredAt   DateTime       @default(now())
+  resolvedAt   DateTime?
+  /// When it last became SEV1 or SEV2. Null at SEV3.
+  majorSince   DateTime?
+  /// Rises on any change under the incident.
+  revision     Int            @default(1)
+
+  severityVersion   Int @default(1)
+  leadVersion       Int @default(1)
+  commsOwnerVersion Int @default(1)
+
+  timeline TimelineEntry[]
+
+  @@index([status, declaredAt])
+  @@index([status, resolvedAt])
+}
+
+model TimelineEntry {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  type       String
+  details    Json
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@index([incidentId, createdAt, id])
 }

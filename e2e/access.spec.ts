@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { getDb } from "@/server/db";
+import {
+  changeSeverity,
+  createNamedUser,
+  createTestIncident,
+  severityOnScreen,
+  timeline,
+} from "./helpers/incidents";
 import { linkFromMail } from "./helpers/mail";
 import {
   createTestUser,
@@ -104,18 +111,19 @@ test("F01-TC30 E2E-02 lost password and failed sign-ins", async ({ browser }) =>
   await expect(guesserAlert).toContainText("Too many attempts");
 });
 
-test("F01-TC31 E2E-03 access removed during a session", async ({ browser }) => {
+test("F01-TC31 F02-TC28 E2E-03 access removed during a session", async ({ browser }) => {
   const { user: admin } = await createTestUser({ role: "admin" });
-  const { user: second } = await createTestUser({ role: "admin" });
+  const second = await createNamedUser("Sam");
+  const incident = await createTestIncident(second);
+  const incidentPath = `/incidents/${incident.id}`;
   const adminPage = await newPerson(browser);
   const secondPage = await newPerson(browser);
   await signIn(adminPage, admin.email);
   await signIn(secondPage, second.email);
 
-  await secondPage.goto("/users");
-  const kept = uniqueEmail();
-  await invite(secondPage, kept, "Member");
-  await expect(userRow(secondPage, kept)).toBeVisible();
+  await secondPage.goto(incidentPath);
+  await changeSeverity(secondPage, "SEV2");
+  await expect(severityOnScreen(secondPage)).toContainText("SEV2");
 
   await adminPage.goto("/users");
   await userRow(adminPage, second.email).getByRole("button", { name: "Deactivate" }).click();
@@ -123,12 +131,19 @@ test("F01-TC31 E2E-03 access removed during a session", async ({ browser }) => {
   await expect(userRow(adminPage, second.email)).toContainText("Deactivated");
   await expect(userRow(adminPage, second.email)).toContainText(second.name);
 
-  const refused = uniqueEmail();
-  await invite(secondPage, refused, "Member");
-  await expect(secondPage).toHaveURL(/\/sign-in\?next=%2Fusers$/);
-  expect(await getDb().user.count({ where: { email: refused } })).toBe(0);
+  await secondPage.getByRole("button", { name: "Change severity" }).click();
+  const dialog = secondPage.getByRole("alertdialog");
+  await dialog.getByLabel("New severity").selectOption("SEV1");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(secondPage).toHaveURL(`/sign-in?next=${encodeURIComponent(incidentPath)}`);
+  const saved = await getDb().incident.findUniqueOrThrow({ where: { id: incident.id } });
+  expect(saved).toMatchObject({ severity: "SEV2", revision: 2 });
   await submitSignIn(secondPage, second.email);
   await expect(secondPage.getByText("Email or password is incorrect.")).toBeVisible();
+
+  await adminPage.goto(incidentPath);
+  await expect(timeline(adminPage).first()).toContainText("Severity changed from SEV3 to SEV2");
+  await expect(timeline(adminPage).first()).toContainText(second.name);
 });
 
 test("F01-TC21 signed-out visitors get the sign-in page and return after it", async ({

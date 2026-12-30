@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { hasRole } from "@/server/auth/roles";
 import { requirePageUser } from "@/server/auth/session";
+import { IncidentLists, IncidentListsSkeleton } from "./incident-lists";
 
 export const metadata: Metadata = { title: "Incidents · Incident Response" };
 
-// F02 replaces this placeholder.
 export default async function IncidentsPage() {
-  await requirePageUser({ returnTo: "/incidents" });
+  const user = await requirePageUser({ returnTo: "/incidents" });
   return (
     <>
       <h1 className="text-2xl font-semibold">Incidents</h1>
-      <p className="text-muted-foreground">No incidents yet.</p>
+      {/* Inside the page, so that the redirect above is still a real one. */}
+      <Suspense fallback={<IncidentListsSkeleton />}>
+        <IncidentLists canDeclare={hasRole(user, "member")} />
+      </Suspense>
     </>
   );
 }
