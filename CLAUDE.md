@@ -58,7 +58,7 @@ From [design.md](docs/sdd/design.md).
 - Get the database client with `getDb()` from [db.ts](src/server/db.ts). Keep it lazy, so builds and imports need no environment variables.
 - The Prisma client is generated into `src/generated/prisma` (gitignored; never edit). Import from `@/generated/prisma/client`.
 - `/api/health` must not query the database.
-- Tests live in `tests/` and match `*.test.ts` only, in a Node environment. A `.tsx` test file is not picked up. They need PostgreSQL and Mailpit running. End-to-end tests are in `e2e/*.spec.ts`.
+- Tests live in `tests/` and match `*.test.ts` only, in a Node environment by default. Component tests start with `// @vitest-environment jsdom` and use `createElement`, because a `.tsx` test file is not picked up. All of them need PostgreSQL and Mailpit running. End-to-end tests are in `e2e/*.spec.ts`.
 - Versions in `package.json` are pinned exactly; add new dependencies the same way, and add new environment variables to `.env.example`.
 - The PostgreSQL 18 volume mounts at `/var/lib/postgresql`, not `.../data`.
 
