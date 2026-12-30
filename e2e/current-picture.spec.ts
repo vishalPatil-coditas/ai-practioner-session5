@@ -328,24 +328,28 @@ test("F04-TC22 an action marked done elsewhere does not take focus away", async 
   await expect(status).toBeHidden();
 });
 
-test("F04 all the jump links fit on a narrow phone", async ({ browser }) => {
-  const member = await createNamedUser("Mia");
-  const incident = await createTestIncident(member);
-  const page = await open(browser, member, `/incidents/${incident.id}`);
-  await page.setViewportSize({ width: 320, height: 640 });
-  const bar = page.getByRole("navigation", { name: "Jump to section" });
-  for (const link of await bar.getByRole("link").all()) {
-    await expect(link).toBeInViewport({ ratio: 1 });
-  }
-  expect(await bar.evaluate((nav) => nav.scrollWidth - nav.clientWidth)).toBe(0);
-  // Even with a taller bar, a heading jumped to stays clear of it.
-  await bar.getByRole("link", { name: "Timeline" }).click();
-  const heading = page.getByRole("heading", { name: "Timeline" });
-  await expect(heading).toBeInViewport();
-  await expect
-    .poll(async () => (await top(heading)).y - (await top(bar)).y - (await top(bar)).height)
-    .toBeGreaterThanOrEqual(0);
-});
+// Verdana is as wide as the font that Linux falls back to, where the links need a second row.
+for (const font of ["system-ui", "Verdana, 'DejaVu Sans'"]) {
+  test(`F04 all the jump links fit on a narrow phone in ${font}`, async ({ browser }) => {
+    const member = await createNamedUser("Mia");
+    const incident = await createTestIncident(member);
+    const page = await open(browser, member, `/incidents/${incident.id}`);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({ content: `body { font-family: ${font} !important; }` });
+    const bar = page.getByRole("navigation", { name: "Jump to section" });
+    for (const link of await bar.getByRole("link").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    expect(await bar.evaluate((nav) => nav.scrollWidth - nav.clientWidth)).toBe(0);
+    // Even with a taller bar, a heading jumped to stays clear of it.
+    await bar.getByRole("link", { name: "Timeline" }).click();
+    const heading = page.getByRole("heading", { name: "Timeline" });
+    await expect(heading).toBeInViewport();
+    await expect
+      .poll(async () => (await top(heading)).y - (await top(bar)).y - (await top(bar)).height)
+      .toBeGreaterThanOrEqual(0);
+  });
+}
 
 test("F04-TC23 E2E-04 free-text fields show the secrets warning", async ({ browser }) => {
   const member = await createNamedUser("Mia");

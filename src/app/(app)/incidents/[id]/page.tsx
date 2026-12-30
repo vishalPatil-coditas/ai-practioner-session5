@@ -44,7 +44,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
         {member && <ResolveButton incidentId={incident.id} status={incident.status} />}
       </IncidentHeader>
       <JumpBar />
-      <div id="s-summary" tabIndex={-1} className="scroll-mt-20">
+      <div id="s-summary" tabIndex={-1} className="scroll-mt-28">
         <IncidentRoles incident={incident} members={members} />
       </div>
       <div className="grid grid-cols-1 items-start gap-4 min-[960px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -70,7 +70,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
             canEdit={canEdit}
             isPractice={incident.isPractice}
           />
-          <div id="s-timeline" tabIndex={-1} className="scroll-mt-20">
+          <div id="s-timeline" tabIndex={-1} className="scroll-mt-28">
             <Timeline entries={timeline}>
               <NoteComposer {...block} canEdit={canEdit} />
             </Timeline>

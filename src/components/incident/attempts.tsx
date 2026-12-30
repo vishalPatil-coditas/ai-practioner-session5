@@ -60,7 +60,7 @@ export function IncidentAttempts(props: Props) {
       tabIndex={-1}
       aria-labelledby="attempts-title"
       {...watchSelects}
-      className="grid scroll-mt-20 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
+      className="grid scroll-mt-28 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="attempts-title" className="text-lg font-semibold">
         Attempted fixes

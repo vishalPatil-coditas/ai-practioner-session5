@@ -15,7 +15,7 @@ export function StatusUpdates({ updates, ...composer }: Props) {
       id="s-updates"
       tabIndex={-1}
       aria-labelledby="updates-title"
-      className="grid scroll-mt-20 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
+      className="grid scroll-mt-28 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="updates-title" className="text-lg font-semibold">
         Status updates
