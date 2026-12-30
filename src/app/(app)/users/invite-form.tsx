@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { apiFetch, jsonBody } from "@/components/api-client";
+import { apiFetch, jsonBody, MAIL_TIMEOUT_MS } from "@/components/api-client";
 import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,11 @@ export function InviteForm({ onInvited }: { onInvited: (result: InviteResult) =>
     setError("");
     setFields(NO_ERRORS);
 
-    const result = await apiFetch<InviteResult>("/api/users", jsonBody("POST", { email, role }));
+    const result = await apiFetch<InviteResult>(
+      "/api/users",
+      jsonBody("POST", { email, role }),
+      MAIL_TIMEOUT_MS,
+    );
     setBusy(false);
     if (result.ok) {
       form.reset();

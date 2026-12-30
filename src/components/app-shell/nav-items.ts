@@ -5,6 +5,7 @@ type NavItem = { href: string; label: string; adminOnly?: boolean };
 const NAV_ITEMS: NavItem[] = [
   { href: "/incidents", label: "Incidents" },
   { href: "/status", label: "Status" },
+  { href: "/follow-ups", label: "Follow-ups" },
   { href: "/users", label: "Users", adminOnly: true },
   { href: "/account", label: "Account" },
 ];

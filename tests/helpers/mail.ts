@@ -10,14 +10,18 @@ export async function mailTo(address: string): Promise<Mail[]> {
   return ((await response.json()) as { messages: Mail[] }).messages;
 }
 
+export async function mailText(id: string): Promise<string> {
+  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
+  return ((await response.json()) as { Text: string }).Text;
+}
+
 /** Waits until an address has `count` emails and returns the newest one's subject, text and token. */
 export async function waitForMail(address: string, count = 1) {
   const deadline = Date.now() + 5_000;
   for (;;) {
     const mails = await mailTo(address);
     if (mails.length >= count) {
-      const response = await fetch(`${MAILPIT_URL}/api/v1/message/${mails[0]!.ID}`);
-      const { Text: text } = (await response.json()) as { Text: string };
+      const text = await mailText(mails[0]!.ID);
       const token = /set-password\?token=([\w-]+)/.exec(text)?.[1] ?? "";
       return { subject: mails[0]!.Subject, text, token };
     }

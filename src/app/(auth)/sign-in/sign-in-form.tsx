@@ -2,10 +2,13 @@
 
 import { type FormEvent, useState } from "react";
 import { apiFetch, jsonBody } from "@/components/api-client";
+import { disableUnloadWarning, setDraftOwner } from "@/components/drafts/use-draft";
 import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
+import { safeNextPath } from "@/server/auth/next-path";
 import { landingPath, type Role } from "@/server/auth/roles";
 
 const NO_ERRORS: Record<string, string> = {};
@@ -15,6 +18,7 @@ export function SignInForm({ next }: { next: string | null }) {
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const ready = useReady();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,13 +28,16 @@ export function SignInForm({ next }: { next: string | null }) {
     setError("");
     setFields(NO_ERRORS);
 
-    const result = await apiFetch<{ user: { role: Role } }>(
+    const result = await apiFetch<{ user: { id: string; role: Role } }>(
       "/api/auth/sign-in/email",
       jsonBody("POST", { email: form.get("email"), password: form.get("password") }),
     );
     if (result.ok) {
+      // Drafts kept from before the session ended stay, so leaving needs no warning.
+      disableUnloadWarning();
+      setDraftOwner(result.data.user.id);
       // A full load, so no page cached for another user is shown.
-      window.location.assign(next ?? landingPath(result.data.user.role));
+      window.location.assign(safeNextPath(next, landingPath(result.data.user.role)));
       return;
     }
     setBusy(false);
@@ -57,7 +64,7 @@ export function SignInForm({ next }: { next: string | null }) {
         required
         error={fields.password}
       />
-      <Button type="submit" variant="primary" busy={busy}>
+      <Button type="submit" variant="primary" disabled={!ready} busy={busy}>
         Sign in
       </Button>
     </form>

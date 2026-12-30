@@ -19,6 +19,8 @@ export async function declareIncident(
   { title, severity, practice }: { title: string; severity: Severity; practice?: boolean },
 ) {
   await page.getByRole("link", { name: "Declare incident" }).first().click();
+  // The list's search and severity filter have labels that match the ones below.
+  await expect(page).toHaveURL("/incidents/new");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Severity").selectOption(severity);
   if (practice) await page.getByLabel("Practice incident").check();
@@ -36,6 +38,22 @@ export async function changeSeverity(page: Page, severity: Severity) {
   await expect(dialog).toBeHidden();
 }
 
+/** Counts, from now on, a live page's checks and the times it asks for its server data again. */
+export function watchRefetches(page: Page) {
+  const seen = { checks: 0, refetches: 0 };
+  const { pathname } = new URL(page.url());
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const headers = request.headers();
+    if (url.pathname.endsWith("/revision")) seen.checks++;
+    // Link prefetches are not refreshes.
+    if (url.pathname === pathname && headers.rsc && !headers["next-router-prefetch"]) {
+      seen.refetches++;
+    }
+  });
+  return seen;
+}
+
 export const roles = (page: Page) => page.getByRole("region", { name: "Roles" });
 
 export const severityOnScreen = (page: Page) =>
@@ -43,3 +61,14 @@ export const severityOnScreen = (page: Page) =>
 
 export const timeline = (page: Page) =>
   page.getByRole("region", { name: "Timeline" }).getByRole("listitem");
+
+export const statusUpdates = (page: Page) => page.getByRole("region", { name: "Status updates" });
+
+/** Posts through the composer and waits for the update to be listed. */
+export async function postThroughComposer(page: Page, text: string) {
+  const box = page.getByRole("textbox", { name: "New update" });
+  await box.fill(text);
+  await statusUpdates(page).getByRole("button", { name: /^Post/ }).click();
+  await expect(statusUpdates(page).getByRole("listitem").first()).toContainText(text);
+  await expect(box).toHaveValue("");
+}

@@ -16,7 +16,7 @@ type Tx = Prisma.TransactionClient;
 const personRefSelect = { id: true, name: true } satisfies Prisma.UserSelect;
 
 /** The person chosen for a role. Only active members can be chosen. */
-async function chooseMember(tx: Tx, field: string, id: string): Promise<PersonRef> {
+export async function chooseMember(tx: Tx, field: string, id: string): Promise<PersonRef> {
   const member = await tx.user.findFirst({
     where: { ...activeMemberWhere, id },
     select: personRefSelect,

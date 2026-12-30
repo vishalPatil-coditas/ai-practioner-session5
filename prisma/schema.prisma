@@ -28,6 +28,7 @@ model User {
   banned        Boolean   @default(false)
   banReason     String?
   banExpires    DateTime?
+  statusEmails  Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
@@ -36,6 +37,16 @@ model User {
   ledIncidents    Incident[]      @relation("IncidentLead")
   ownedIncidents  Incident[]      @relation("IncidentCommsOwner")
   timelineEntries TimelineEntry[]
+  attempts        Attempt[]
+  ownedActions    Action[]        @relation("ActionOwner")
+  createdActions  Action[]        @relation("ActionCreator")
+  statusUpdates   StatusUpdate[]
+
+  postmortemEdits    PostmortemSection[]
+  emailDeliveries    EmailDelivery[]
+  ownedFollowUps     FollowUp[]          @relation("FollowUpOwner")
+  completedFollowUps FollowUp[]          @relation("FollowUpCompleter")
+  createdFollowUps   FollowUp[]          @relation("FollowUpCreator")
 }
 
 model Session {
@@ -127,10 +138,24 @@ model Incident {
   leadVersion       Int @default(1)
   commsOwnerVersion Int @default(1)
 
-  timeline TimelineEntry[]
+  impact               String @default("")
+  understanding        String @default("")
+  impactVersion        Int    @default(1)
+  understandingVersion Int    @default(1)
+
+  timeline      TimelineEntry[]
+  attempts      Attempt[]
+  actions       Action[]
+  statusUpdates StatusUpdate[]
+
+  postmortem      Postmortem?
+  emailDeliveries EmailDelivery[]
 
   @@index([status, declaredAt])
   @@index([status, resolvedAt])
+  @@index([severity, declaredAt])
+  /// Substring search on titles. The migration creates the pg_trgm extension.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 model TimelineEntry {
@@ -144,4 +169,134 @@ model TimelineEntry {
   createdAt  DateTime @default(now())
 
   @@index([incidentId, createdAt, id])
+}
+
+enum AttemptOutcome {
+  worked
+  did_not_work
+  unknown
+}
+
+model Attempt {
+  id          String         @id @default(cuid())
+  incidentId  String
+  incident    Incident       @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  description String
+  outcome     AttemptOutcome
+  authorId    String
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt   DateTime       @default(now())
+  version     Int            @default(1)
+
+  @@index([incidentId, createdAt])
+}
+
+enum ActionStatus {
+  todo
+  in_progress
+  done
+}
+
+model Action {
+  id          String       @id @default(cuid())
+  incidentId  String
+  incident    Incident     @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  description String
+  ownerId     String
+  owner       User         @relation("ActionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  status      ActionStatus @default(todo)
+  createdById String
+  createdBy   User         @relation("ActionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime     @default(now())
+  version     Int          @default(1)
+
+  @@index([incidentId, createdAt])
+}
+
+/// Never edited or deleted.
+model StatusUpdate {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  body       String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@index([incidentId, createdAt])
+}
+
+model Postmortem {
+  id         String              @id @default(cuid())
+  incidentId String              @unique
+  incident   Incident            @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  createdAt  DateTime            @default(now())
+  sections   PostmortemSection[]
+  followUps  FollowUp[]
+}
+
+enum PostmortemSectionKey {
+  summary
+  root_cause
+  went_well
+  to_improve
+}
+
+model PostmortemSection {
+  id           String               @id @default(cuid())
+  postmortemId String
+  postmortem   Postmortem           @relation(fields: [postmortemId], references: [id], onDelete: Restrict)
+  key          PostmortemSectionKey
+  body         String               @default("")
+  version      Int                  @default(1)
+  updatedById  String?
+  updatedBy    User?                @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([postmortemId, key])
+}
+
+/// Added and marked done, never edited or deleted.
+model FollowUp {
+  id            String     @id @default(cuid())
+  postmortemId  String
+  postmortem    Postmortem @relation(fields: [postmortemId], references: [id], onDelete: Restrict)
+  description   String
+  ownerId       String
+  owner         User       @relation("FollowUpOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  /// A calendar day in the team time zone.
+  dueDate       DateTime   @db.Date
+  completedAt   DateTime?
+  completedById String?
+  completedBy   User?      @relation("FollowUpCompleter", fields: [completedById], references: [id], onDelete: Restrict)
+  createdById   String
+  createdBy     User       @relation("FollowUpCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt     DateTime   @default(now())
+  version       Int        @default(1)
+
+  @@index([postmortemId])
+  @@index([ownerId])
+  @@index([completedAt, dueDate])
+}
+
+/// The email outbox. Never deleted.
+model EmailDelivery {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  incidentId   String
+  incident     Incident  @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  /// An EmailKind.
+  kind         String
+  dedupeKey    String    @unique
+  subject      String
+  body         String
+  attempts     Int       @default(0)
+  /// Set while a sender holds the row.
+  claimedUntil DateTime?
+  sentAt       DateTime?
+  cancelledAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([sentAt, cancelledAt, createdAt])
 }

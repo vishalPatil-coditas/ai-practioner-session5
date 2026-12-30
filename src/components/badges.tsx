@@ -8,7 +8,7 @@ const SEVERITY_STYLES: Record<Severity, string> = {
   SEV3: "bg-sev3 text-sev3-foreground",
 };
 
-function Badge({ className, children }: { className: string; children: ReactNode }) {
+export function Badge({ className, children }: { className: string; children: ReactNode }) {
   return (
     <span
       className={cn(

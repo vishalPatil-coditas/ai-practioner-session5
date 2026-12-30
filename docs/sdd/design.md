@@ -41,7 +41,7 @@ Viewers see the same screens without edit controls; controls are removed, not di
 
 - Wide screens: blocks 3 to 5 in the main column, 6 and 7 in a side column. Narrow screens: one column in the order above, with a sticky "jump to" bar.
 - Blocks 1 to 4 are the 2-minute catch-up view (REQ-17).
-- A resolved incident is read-only, links to its postmortem and offers Reopen.
+- A resolved incident is read-only, links to its postmortem and offers Reopen. Once reopened it keeps the link.
 - Jumping to a block leaves its heading clear of the sticky bar.
 
 ### Emails

@@ -50,6 +50,29 @@ export async function writeIncident<T>(
   });
 }
 
+/**
+ * A deactivation changes what incident pages show: the person's name on the incidents they hold
+ * or have an action or follow-up on, and who can be chosen on the open ones. Raising those
+ * revisions makes them refresh.
+ */
+export async function touchIncidentsForDeactivation(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.incident.updateMany({
+    where: {
+      OR: [
+        { status: "open" },
+        { leadId: userId },
+        { commsOwnerId: userId },
+        { actions: { some: { ownerId: userId } } },
+        { postmortem: { followUps: { some: { ownerId: userId } } } },
+      ],
+    },
+    data: { revision: { increment: 1 } },
+  });
+}
+
 /** Refuses a save made from an out-of-date copy of one field. */
 export function assertVersion(sent: number, current: { value: unknown; version: number }): void {
   if (sent !== current.version) throw conflict(current);

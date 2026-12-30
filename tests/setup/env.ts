@@ -10,4 +10,6 @@ Object.assign(process.env, {
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: process.env.SMTP_PORT ?? "1025",
   SIGNIN_MAX_FAILURES: "5",
+  EMAIL_ALLOWLIST: "",
+  TEAM_TIME_ZONE: "Asia/Kolkata",
 });

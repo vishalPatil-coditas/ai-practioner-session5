@@ -28,6 +28,12 @@ export const notFound = () => new AppError(404, "not_found", "Not found.");
 export const invalid = (fields: Record<string, string>) =>
   new AppError(422, "invalid", "Some of the details are not valid.", { fields });
 
+/** The same code as `invalid`, with a message that says why no field is named. */
+export const tooLarge = () =>
+  new AppError(422, "invalid", "That is too much to send. Shorten the text and try again.", {
+    fields: {},
+  });
+
 export const rateLimited = () =>
   new AppError(429, "rate_limited", "Too many attempts. Wait a minute and try again.");
 
@@ -36,6 +42,9 @@ export const conflict = (current: { value: unknown; version: number }) =>
 
 export const incidentResolved = () =>
   new AppError(409, "incident_resolved", "This incident is resolved. Reopen it to make changes.");
+
+export const incidentOpen = () =>
+  new AppError(409, "incident_open", "This incident is already open.");
 
 export function errorResponse(error: AppError): Response {
   const { status, code, message, fields, current } = error;

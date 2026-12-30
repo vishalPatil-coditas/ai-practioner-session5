@@ -1,8 +1,10 @@
 import { z } from "zod";
 
-const severitySchema = z.enum(["SEV1", "SEV2", "SEV3"], "Choose a severity.");
+export const severitySchema = z.enum(["SEV1", "SEV2", "SEV3"], "Choose a severity.");
 const userIdSchema = z.string("Choose an active member.");
 const versionSchema = z.int().positive();
+/** Impact and current understanding. Empty is allowed. */
+const pictureSchema = z.string("Enter text.").trim().max(5000, "Use at most 5000 characters.");
 
 export const declareSchema = z.object({
   title: z
@@ -20,6 +22,8 @@ export const updateSchema = z.union([
   z.strictObject({ severity: severitySchema, version: versionSchema }),
   z.strictObject({ leadId: userIdSchema, version: versionSchema }),
   z.strictObject({ commsOwnerId: userIdSchema.nullable(), version: versionSchema }),
+  z.strictObject({ impact: pictureSchema, version: versionSchema }),
+  z.strictObject({ understanding: pictureSchema, version: versionSchema }),
 ]);
 
 export type DeclareInput = z.infer<typeof declareSchema>;

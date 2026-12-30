@@ -6,6 +6,7 @@ import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
 
 const NO_ERRORS: Record<string, string> = {};
 
@@ -14,6 +15,7 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const ready = useReady();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +46,7 @@ export function ForgotPasswordForm() {
         required
         error={fields.email}
       />
-      <Button type="submit" variant="primary" busy={state === "busy"}>
+      <Button type="submit" variant="primary" disabled={!ready} busy={state === "busy"}>
         Email me a link
       </Button>
     </form>

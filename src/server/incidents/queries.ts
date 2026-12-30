@@ -1,6 +1,9 @@
 import type { Prisma } from "@/generated/prisma/client";
+import type { ActionView, AttemptView } from "@/lib/current-picture";
 import type { IncidentSummary, IncidentView, Person, TimelineView } from "@/lib/incidents";
 import { getDb } from "@/server/db";
+import type { ListFilters } from "./filters";
+import { listActions, listAttempts } from "./records";
 
 const personSelect = { id: true, name: true, banned: true } satisfies Prisma.UserSelect;
 const includePeople = {
@@ -30,6 +33,7 @@ function toSummary(row: IncidentRow): IncidentSummary {
 
 function toView(row: IncidentRow): IncidentView {
   const { revision, severityVersion, leadVersion, commsOwnerVersion } = row;
+  const { impact, understanding, impactVersion, understandingVersion } = row;
   return {
     ...toSummary(row),
     commsOwner: row.commsOwner && toPerson(row.commsOwner),
@@ -38,6 +42,10 @@ function toView(row: IncidentRow): IncidentView {
     severityVersion,
     leadVersion,
     commsOwnerVersion,
+    impact,
+    understanding,
+    impactVersion,
+    understandingVersion,
   };
 }
 
@@ -46,9 +54,12 @@ export async function findIncidentView(id: string): Promise<IncidentView | null>
   return row && toView(row);
 }
 
-export async function getIncident(
-  id: string,
-): Promise<{ incident: IncidentView; timeline: TimelineView[] } | null> {
+export async function getIncident(id: string): Promise<{
+  incident: IncidentView;
+  timeline: TimelineView[];
+  attempts: AttemptView[];
+  actions: ActionView[];
+} | null> {
   const incident = await findIncidentView(id);
   if (!incident) return null;
   const entries = await getDb().timelineEntry.findMany({
@@ -66,25 +77,33 @@ export async function getIncident(
   const timeline = entries.map(
     (entry) => ({ ...entry, createdAt: entry.createdAt.toISOString() }) as TimelineView,
   );
-  return { incident, timeline };
+  const [attempts, actions] = await Promise.all([listAttempts(id), listActions(id)]);
+  return { incident, timeline, attempts, actions };
 }
 
-export async function listIncidents(): Promise<{
+export async function listIncidents({ q, status, severity, practice }: ListFilters = {}): Promise<{
   open: IncidentSummary[];
   resolved: IncidentSummary[];
 }> {
   const db = getDb();
+  // Prisma leaves % and _ as LIKE wildcards, so they are escaped to match themselves.
+  const title = q
+    ? { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const }
+    : undefined;
+  const find = (
+    list: IncidentSummary["status"],
+    newest: Prisma.IncidentOrderByWithRelationInput,
+  ) =>
+    status && status !== list
+      ? []
+      : db.incident.findMany({
+          where: { status: list, severity, isPractice: practice, title },
+          include: includePeople,
+          orderBy: [newest, { id: "desc" }],
+        });
   const [open, resolved] = await Promise.all([
-    db.incident.findMany({
-      where: { status: "open" },
-      include: includePeople,
-      orderBy: [{ declaredAt: "desc" }, { id: "desc" }],
-    }),
-    db.incident.findMany({
-      where: { status: "resolved" },
-      include: includePeople,
-      orderBy: [{ resolvedAt: "desc" }, { id: "desc" }],
-    }),
+    find("open", { declaredAt: "desc" }),
+    find("resolved", { resolvedAt: "desc" }),
   ]);
   return { open: open.map(toSummary), resolved: resolved.map(toSummary) };
 }

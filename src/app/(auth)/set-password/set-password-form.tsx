@@ -7,6 +7,7 @@ import { FormField } from "@/components/form-field";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusInvalid } from "@/components/use-focus-invalid";
+import { useReady } from "@/components/use-ready";
 import { PASSWORD_MIN } from "@/lib/validation";
 import { LinkNoLongerWorks } from "./link-no-longer-works";
 
@@ -17,6 +18,7 @@ export function SetPasswordForm({ token, needsName }: { token: string; needsName
   const [error, setError] = useState("");
   const [fields, setFields] = useState(NO_ERRORS);
   const formRef = useFocusInvalid(fields);
+  const ready = useReady();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,7 +77,7 @@ export function SetPasswordForm({ token, needsName }: { token: string; needsName
           hint={`At least ${PASSWORD_MIN} characters.`}
           error={fields.password}
         />
-        <Button type="submit" variant="primary" busy={state === "busy"}>
+        <Button type="submit" variant="primary" disabled={!ready} busy={state === "busy"}>
           Set password
         </Button>
       </form>

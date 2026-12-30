@@ -6,6 +6,15 @@ export function isLocalUrl(url: string): boolean {
   return LOCAL_HOSTS.has(new URL(url).hostname);
 }
 
+function isTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const schema = z.object({
   NODE_ENV: z.string().default("development"),
   APP_URL: z
@@ -17,6 +26,21 @@ const schema = z.object({
   SMTP_HOST: z.string().default("127.0.0.1"),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SIGNIN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+  /** Lower-case addresses or `@domain` entries. Empty means no restriction. */
+  EMAIL_ALLOWLIST: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((entry) => entry.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  /** Due dates are days in this zone, and times in the postmortem export are shown in it. */
+  TEAM_TIME_ZONE: z
+    .string()
+    .default("UTC")
+    .refine(isTimeZone, "must be a time zone such as Asia/Kolkata"),
 });
 
 export type Env = z.infer<typeof schema>;

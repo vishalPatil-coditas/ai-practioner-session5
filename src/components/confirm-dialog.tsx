@@ -15,13 +15,14 @@ type Props = {
   /** Anything to choose before confirming. */
   children?: ReactNode;
   onOpen?: () => void;
+  onClose?: () => void;
   /** Returns a message to show when it fails; the dialog then stays open. */
   onConfirm: () => Promise<string | void>;
 };
 
 export function ConfirmDialog(props: Props) {
   const { trigger, title, description, confirmLabel, destructive = false, onConfirm } = props;
-  const { children, onOpen } = props;
+  const { children, onOpen, onClose } = props;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +31,7 @@ export function ConfirmDialog(props: Props) {
     if (busy) return;
     setError("");
     if (next) onOpen?.();
+    else onClose?.();
     setOpen(next);
   }
 
@@ -39,7 +41,10 @@ export function ConfirmDialog(props: Props) {
     const failure = await onConfirm();
     setBusy(false);
     if (failure) setError(failure);
-    else setOpen(false);
+    else {
+      onClose?.();
+      setOpen(false);
+    }
   }
 
   return (

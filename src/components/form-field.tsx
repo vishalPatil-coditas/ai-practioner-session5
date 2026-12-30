@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode, useId } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 
-type FieldProps = { label: string; hint?: string; error?: string };
+type FieldProps = { label: string; hint?: ReactNode; error?: string };
 
 type ControlProps = {
   id: string;

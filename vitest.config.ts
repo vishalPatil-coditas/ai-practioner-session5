@@ -9,7 +9,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     environment: "node",
     globalSetup: "tests/setup/global.ts",
-    setupFiles: "tests/setup/env.ts",
+    setupFiles: ["tests/setup/env.ts", "tests/setup/after.ts"],
     // Test files share one database.
     fileParallelism: false,
   },
