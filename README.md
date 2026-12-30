@@ -13,7 +13,7 @@ The whole plan is in the [docs](docs) folder, under [docs/sdd](docs/sdd). It is 
 
 ## Status
 
-All nine [features](#features) are built: accounts and roles, declaring and organising incidents, live collaboration, the current picture, status updates and their emails, resolving with a postmortem, follow-ups with reminders, and incident search. CI and the infrastructure (the separate AWS account, HTTPS, the deploy pipeline, the scheduler for the job, backups and alarms) are planned but not set up, so the app runs only locally.
+All nine [features](#features) are built: accounts and roles, declaring and organising incidents, live collaboration, the current picture, status updates and their emails, resolving with a postmortem, follow-ups with reminders, and incident search. The infrastructure (the separate AWS account, HTTPS, the deploy pipeline, the scheduler for the job, backups and alarms) is planned but not set up, so the app runs only locally.
 
 ## Needs
 
@@ -87,6 +87,10 @@ npx playwright test e2e/follow-ups.spec.ts --project=chromium --no-deps
 ```
 
 The mail catcher needs the settings in `compose.yaml`: failure injection (`MP_ENABLE_CHAOS`) and room for the more than 1,000 emails of a full run (`MP_MAX_MESSAGES`). After changing that file, run `npm run services:up` again. If a run is stopped while sending is made to fail, `docker compose restart mailpit` puts it right.
+
+### On pull requests
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main` after a merge, on Node.js 26 and with the services from `compose.yaml`. It runs the formatting, lint and type checks, applies the migrations to a new database and compares them with `schema.prisma`, audits the dependencies, and runs both test suites. If a browser test fails, its trace and screenshots are attached to the run for 7 days.
 
 ## The scheduled job
 

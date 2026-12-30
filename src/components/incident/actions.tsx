@@ -128,7 +128,7 @@ export function IncidentActions(props: Props) {
       tabIndex={-1}
       aria-labelledby="actions-title"
       {...watchSelects}
-      className="grid scroll-mt-20 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
+      className="grid scroll-mt-28 grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4"
     >
       <h2 id="actions-title" className="text-lg font-semibold">
         Actions

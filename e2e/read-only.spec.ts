@@ -240,7 +240,9 @@ test("F08-TC19 E2E-09 a viewer sees every screen and can change nothing", async 
     }
     await expect(page.getByRole("heading", { level: 1 }), route).toBeVisible();
     await expect.poll(() => controls(page), { message: route }).toEqual(expected);
-    await expect(page.getByRole("link", { name: /Declare|Users/ }), route).toHaveCount(0);
+    // By address: other tests' incidents are listed here too, whatever their titles say.
+    const forbidden = page.locator('a[href="/incidents/new"], a[href="/users"]');
+    await expect(forbidden, route).toHaveCount(0);
   }
 
   const before = await stored(ids, invitee);

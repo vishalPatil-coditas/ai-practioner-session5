@@ -15,16 +15,17 @@ export function JumpBar() {
   return (
     <nav
       aria-label="Jump to section"
-      className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto bg-background px-4 py-2 min-[960px]:hidden"
+      className="sticky top-0 z-10 -mx-4 flex flex-wrap gap-1 bg-background px-4 py-2 min-[960px]:hidden"
     >
-      {/* On the narrowest phones a two-word label wraps, so that no link is left off screen. */}
+      {/* On the narrowest phones a two-word label wraps, and with a wide font the links take a
+          second row, so that no link is left off screen. */}
       {SECTIONS.map(([id, label]) => (
         <a
           key={id}
           href={`#${id}`}
           className={cn(
             buttonVariants(),
-            "grow px-1 text-center leading-tight max-sm:px-0 max-sm:text-[13px]",
+            "grow px-1 text-center leading-tight max-sm:px-0 max-sm:text-[13px] max-[359px]:w-min",
           )}
         >
           {label}
