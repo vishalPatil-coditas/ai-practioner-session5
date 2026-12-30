@@ -62,3 +62,5 @@ Reactivating a user ([design.md open question 3](../../design.md#open-questions)
 | 3 | Does an invited person who has not accepted count as a member who can hold roles or get email? | No |
 | 4 | How long does a session last? | 7 days, extended while in use (Better Auth default) |
 | 5 | Is the failed sign-in limit per client address or per account? | Per client address, so nobody can lock out another user |
+
+All five defaults were confirmed on 2026-12-29.

@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function isLocalUrl(url: string): boolean {
+  return LOCAL_HOSTS.has(new URL(url).hostname);
+}
+
+const schema = z.object({
+  NODE_ENV: z.string().default("development"),
+  APP_URL: z
+    .url({ protocol: /^https?$/, error: "must be an http or https address" })
+    .transform((value) => new URL(value).origin),
+  BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+  MAIL_TRANSPORT: z.enum(["smtp", "ses"]),
+  MAIL_FROM: z.string(),
+  SMTP_HOST: z.string().default("127.0.0.1"),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SIGNIN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+});
+
+export type Env = z.infer<typeof schema>;
+
+/** Throws with the names of the bad settings, never their values. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value));
+  const result = schema.safeParse(present);
+  if (!result.success) {
+    const problems = result.error.issues.map(
+      (issue) => `${issue.path.join(".")}: ${issue.message}`,
+    );
+    throw new Error(`Invalid environment. ${problems.join("; ")}`);
+  }
+
+  const env = result.data;
+  if (
+    env.NODE_ENV === "production" &&
+    !env.APP_URL.startsWith("https://") &&
+    !isLocalUrl(env.APP_URL)
+  ) {
+    throw new Error("Invalid environment. APP_URL: must use https in production");
+  }
+  return env;
+}
+
+/** Read on use, so builds and imports need no environment variables. */
+export function getEnv(): Env {
+  return parseEnv(process.env);
+}

@@ -2,7 +2,7 @@
 
 Incident response web app: one Next.js 16 (App Router) app in TypeScript serving UI and API, with PostgreSQL 18 and Prisma 7. Setup is in [README.md](README.md).
 
-**Current state:** scaffold only. Most paths, conventions and dependencies in `docs/sdd/` (Better Auth, Zod, shadcn/ui, Playwright, domain services) do not exist yet. Check the code before assuming something is there.
+**Current state:** F01 (access and users) is built: Better Auth, Zod, shadcn/ui, Playwright, the API conventions and the test helpers. Other features in `docs/sdd/` are plans until their `tasks.md` boxes are ticked. Check the code before assuming something is there.
 
 ## Commands
 
@@ -12,6 +12,7 @@ Incident response web app: one Next.js 16 (App Router) app in TypeScript serving
 | `npm run lint`         | ESLint                                             |
 | `npm run typecheck`    | Prisma generate, route typegen, `tsc --noEmit`     |
 | `npm test`             | Vitest; one file: `npx vitest run tests/x.test.ts` |
+| `npm run test:e2e`     | Playwright against a production build              |
 | `npm run format:check` | Prettier (`npm run format` to fix)                 |
 | `npm run build`        | Production build                                   |
 | `npm run services:up`  | PostgreSQL and Mailpit through Docker Compose      |
@@ -57,7 +58,7 @@ From [design.md](docs/sdd/design.md).
 - Get the database client with `getDb()` from [db.ts](src/server/db.ts). Keep it lazy, so builds and imports need no environment variables.
 - The Prisma client is generated into `src/generated/prisma` (gitignored; never edit). Import from `@/generated/prisma/client`.
 - `/api/health` must not query the database.
-- Tests live in `tests/` and match `*.test.ts` only, in a Node environment. A `.tsx` test file is not picked up.
+- Tests live in `tests/` and match `*.test.ts` only, in a Node environment. A `.tsx` test file is not picked up. They need PostgreSQL and Mailpit running. End-to-end tests are in `e2e/*.spec.ts`.
 - Versions in `package.json` are pinned exactly; add new dependencies the same way, and add new environment variables to `.env.example`.
 - The PostgreSQL 18 volume mounts at `/var/lib/postgresql`, not `.../data`.
 

@@ -8,5 +8,9 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
+    globalSetup: "tests/setup/global.ts",
+    setupFiles: "tests/setup/env.ts",
+    // Test files share one database.
+    fileParallelism: false,
   },
 });

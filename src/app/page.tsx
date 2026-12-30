@@ -1,8 +1,8 @@
-export default function HomePage() {
-  return (
-    <main className="mx-auto max-w-[1200px] p-4">
-      <h1 className="text-2xl font-semibold">Incident Response</h1>
-      <p className="mt-2 text-muted-foreground">Production incident response for your team.</p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { landingPath } from "@/server/auth/roles";
+import { getPageUser } from "@/server/auth/session";
+
+export default async function RootPage() {
+  const user = await getPageUser();
+  redirect(user ? landingPath(user.role) : "/sign-in");
 }
