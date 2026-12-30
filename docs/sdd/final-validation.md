@@ -2,16 +2,18 @@
 
 Checked on 2026-12-30 at commit `53cae01` (branch `feat/incident-workflow`, F01 to F09).
 
+**Updated the same day:** #2, #3 and #4 were merged into `main`, and the `ci` workflow was added (#5). The verdict has not changed.
+
 ## Verdict: not ready for production
 
-The app itself is complete: all nine features are built, and every automated test passes. It cannot be delivered yet because there is nowhere to run it. Three Must requirements depend on hosting that does not exist: HTTPS (NFR-05), separation from production systems (NFR-07), and backups (NFR-08). The code has also not been reviewed by a person or merged.
+The app itself is complete: all nine features are built, and every automated test passes. It cannot be delivered yet because there is nowhere to run it. Three Must requirements depend on hosting that does not exist: HTTPS (NFR-05), separation from production systems (NFR-07), and backups (NFR-08). The code has also not been reviewed by a person.
 
 **Blockers**
 
 1. No hosting, HTTPS, backups or deploy pipeline (T-07 to T-09, T-11).
 2. Nothing runs `npm run job` on a schedule, so follow-up reminders and email retries would not be sent (T-06).
 3. No email has been sent through Amazon SES, because there is no sending domain (T-07).
-4. Pull requests #2, #3 and #4 are open with no human review.
+4. No person has reviewed the code. #2, #3 and #4 were merged after automated reviews only.
 
 ## Coverage
 
@@ -83,7 +85,7 @@ Differences:
 
 | # | Severity | Finding | Next action |
 |---|---|---|---|
-| 1 | Medium | The plan names Node.js 26, as does `.nvmrc`. Every test so far ran on Node.js 24.24 | Run the suite on 26 before building the image |
+| 1 | Closed | The plan names Node.js 26, as does `.nvmrc`, but this validation ran on Node.js 24.24 | None: CI now runs every test on 26 |
 | 2 | Medium | The slow-request alarm in the [infrastructure plan](infra-plan.md#monitoring) needs request times in the logs. The app does not log them | Add in T-10 |
 | 3 | Low | The infrastructure plan assumes a private repository on a paid GitHub plan. The repository is public | Decide on visibility, then update the plan. Public repositories get branch and environment rules without a paid plan |
 | 4 | Low | A password reset request can return 422 or 429. The F01 design says it always returns 200 | Update the design, or accept |
@@ -102,7 +104,7 @@ Run on macOS with Node.js 24.24, PostgreSQL 18 and Mailpit.
 | `prisma migrate diff` | no difference |
 | `npm audit` | 4 high, 1 moderate. The high ones are all in the Prisma CLI's dependencies, which web requests do not reach. npm's fix is a major upgrade to Prisma 8 |
 
-**Not verified:** Amazon SES, HTTPS, redeploys, backup restore, load with 100 accounts and 30 active users, the 2-minute catch-up with a person, the Docker Compose setup, and a conflict while a native drop-down is open.
+**Not verified:** Amazon SES, HTTPS, redeploys, backup restore, load with 100 accounts and 30 active users, the 2-minute catch-up with a person, and a conflict while a native drop-down is open.
 
 ## Risks and open questions
 
@@ -110,9 +112,8 @@ Run on macOS with Node.js 24.24, PostgreSQL 18 and Mailpit.
 |---|---|---|
 | Hosting not started (T-07 to T-10) | High: blocks delivery | Answer the hosting questions below, then start T-07 |
 | No restore drill (T-11) | High: records could be lost without a proven way back | Do it on staging, before real incidents are recorded |
-| No human code review | High: only automated reviews so far | Review #2, #3 and #4 in order |
-| F01 or F02 released without #4 | High: they lack the request size limit and a password reset fix | Release all three together |
-| No CI | Medium: a later change can break the app unnoticed | Build the `ci` workflow first; it needs no AWS account |
+| No human code review | High: only automated reviews so far | Review `main`, starting with `src/server/auth/` and `src/server/http/` |
+| CI does not block merging yet | Medium: a failing change can still be merged | Make `ci` a required check on `main` |
 | No load test (T-12) | Medium: NFR-01 and NFR-02 are unproven at the target size | Run on staging at production size |
 | Prisma CLI advisories | Low | Plan the Prisma 8 upgrade |
 | A create retried after a lost response can add an item twice | Low: accepted in the F04 and F05 plans | None |
@@ -127,12 +128,12 @@ Run on macOS with Node.js 24.24, PostgreSQL 18 and Mailpit.
 | 4 | Do the team's production systems also run in AWS Mumbai? | Choice of region (ADR-04) |
 | 5 | Which team tries it first, and how long do these steps take them today? | Measuring G1 to G4 |
 
-**Unticked tasks:** T-01 (Docker Compose check only), T-06 (schedule only), T-07, T-08, T-09, T-10 (request times and alarms), T-11, T-12.
+**Unticked tasks:** T-06 (schedule only), T-07, T-08, T-09, T-10 (request times and alarms), T-11, T-12.
 
 ## Before delivery
 
-1. Review and merge #2, #3 and #4, in that order.
-2. Add the `ci` workflow, on Node.js 26 (part of T-09).
+1. Have a person review the code on `main`.
+2. Make `ci` a required check on `main` (part of T-09).
 3. Answer questions 1 to 4.
 4. Set up the AWS account, sending domain and SES access (T-07).
 5. Build the infrastructure and deploy pipeline (T-08, T-09), then the job schedule (T-06), request times and alarms (T-10).
